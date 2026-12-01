@@ -1603,7 +1603,7 @@
         </div>
         <div class="oral-toolbar">
           <div style="font-size:0.84rem;color:var(--muted);">
-            💡 <em>Tip para celu: en Chrome de Android podés usar <strong>🎤 Dictar a texto</strong> o tocar dentro del cuadro y usar el micrófono de tu teclado.</em>
+            💡 <em>Tip para celu: en Chrome de Android podés usar <strong>🎤 Grabar respuesta</strong> o tocar dentro del cuadro y usar el micrófono de tu teclado.</em>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm" id="btn-oral-copy">📋 Copiar respuestas</button>
@@ -3904,11 +3904,11 @@
           q: "Explicá con tus palabras qué forma y ubicación tiene Argentina, cuánto mide de Norte a Sur y de Este a Oeste, y qué ventaja trae esa forma.",
           hint: "Incluí: extremo sur de América del Sur, forma alargada en meridianos, 3.799 km, 1.453 km y variedad de climas/recursos.",
           keywords: [
-            { label: "Forma alargada (meridianos / N–S)", patterns: ["ALARGAD", "MERIDIAN"] },
-            { label: "Extremo sur de América del Sur", patterns: ["AMERICA DEL SUR", "SUR DE AMERICA", "MERIDIONAL"] },
-            { label: "3.799 km Norte–Sur", patterns: ["3799", "3.799"] },
-            { label: "1.453 km Este–Oeste", patterns: ["1453", "1.453"] },
-            { label: "Variedad de climas y recursos", patterns: ["CLIMA", "RECURSO"] }
+            { label: "Forma alargada (meridianos / N–S)", patterns: ["ALARGAD", "MERIDIAN", "NORTE A SUR", "NORTE SUR", "LARGO", "ANGOST"] },
+            { label: "Extremo sur de América del Sur", patterns: ["AMERICA DEL SUR", "SUR DE AMERICA", "SUDAMERICA", "MERIDIONAL", "CONO SUR", "HEMISFERIO SUR"] },
+            { label: "3.799 km Norte–Sur", patterns: ["3799", "3800", "TRES MIL SETECIENTOS", "TRES MIL OCHOCIENTOS"] },
+            { label: "1.453 km Este–Oeste", patterns: ["1453", "1450", "MIL CUATROCIENTOS CINCUENTA", "MIL CUATROCIENTOS"] },
+            { label: "Variedad de climas y recursos", patterns: ["CLIMA", "RECURSO", "RELIEVE", "BIOMA", "DIVERSIDAD"] }
           ],
           modelo: "Argentina se ubica en el extremo sur (meridional) de América del Sur y tiene forma alargada en sentido de los meridianos (Norte–Sur). Mide 3.799 km de Norte a Sur y 1.453 km de ancho máximo de Este a Oeste (sobre el paralelo 27° 31' S). Ese gran desarrollo en latitud genera una amplia variedad de climas, relieves y recursos naturales."
         },
@@ -3918,10 +3918,10 @@
           q: "Nombrá los 4 Puntos Extremos de la parte continental americana de Argentina (Norte, Sur, Este y Oeste) indicando provincia o lugar exacto.",
           hint: "¡Ojo con el Norte (21° 46' S, no 23°) y con el nombre completo del Oeste!",
           keywords: [
-            { label: "Norte: Jujuy (Grande de S. Juan y Mojinete)", patterns: ["JUJUY", "MOJINETE", "GRANDE DE SAN JUAN", "21° 46", "21 46"] },
+            { label: "Norte: Jujuy (Grande de S. Juan y Mojinete)", patterns: ["JUJUY", "MOJINETE", "GRANDE DE SAN JUAN", "21° 46", "21 46", "VEINTIUNO", "21 GRADOS", "21°"] },
             { label: "Sur: Cabo San Pío (Tierra del Fuego)", patterns: ["SAN PIO", "TIERRA DEL FUEGO"] },
-            { label: "Este: Bernardo de Irigoyen (Misiones)", patterns: ["IRIGOYEN", "MISIONES"] },
-            { label: "Oeste: Parque Nacional Los Glaciares (Santa Cruz)", patterns: ["GLACIARES", "SANTA CRUZ"] }
+            { label: "Este: Bernardo de Irigoyen (Misiones)", patterns: ["IRIGOYEN", "BERNARDO", "MISIONES"] },
+            { label: "Oeste: Parque Nacional Los Glaciares (Santa Cruz)", patterns: ["GLACIARES", "PARQUE NACIONAL", "SANTA CRUZ"] }
           ],
           modelo: "Norte: confluencia de los ríos Grande de San Juan y Mojinete (Jujuy, 21° 46' S). Sur: Cabo San Pío (Tierra del Fuego, 55° 03' S). Este: localidad de Bernardo de Irigoyen (Misiones, 53° 38' O). Oeste: punto en el Parque Nacional Los Glaciares (Santa Cruz, 73° 34' O)."
         },
@@ -3948,8 +3948,8 @@
           keywords: [
             { label: "Bolivia: Tratado 1925 / Puna de Atacama", patterns: ["1925", "ATACAMA", "TARIJA", "ZAPALERI"] },
             { label: "Paraguay: Talweg / Formosa", patterns: ["TALWEG", "VAGUADA", "FORMOSA", "1876", "PILCOMAYO"] },
-            { label: "Brasil: 30 km frontera seca / Salto Unión", patterns: ["FRONTERA SECA", "IRIGOYEN", "SALTO UNION", "1895"] },
-            { label: "Uruguay: 23 puntos / uso común / 200 millas", patterns: ["23 PUNTOS", "USO COMUN", "200 MILLAS", "SALTO GRANDE"] }
+            { label: "Brasil: 30 km frontera seca / Salto Unión", patterns: ["FRONTERA SECA", "IRIGOYEN", "SALTO UNION", "1895", "30 KM", "30 KILOMETROS", "TREINTA KILOMETROS"] },
+            { label: "Uruguay: 23 puntos / uso común / 200 millas", patterns: ["23 PUNTOS", "VEINTITRES PUNTOS", "USO COMUN", "200 MILLAS", "DOSCIENTAS MILLAS", "SALTO GRANDE", "RIO DE LA PLATA"] }
           ],
           modelo: "Con Bolivia (1925) quedó Tarija/Yacuiba para Bolivia y la Puna de Atacama para Argentina. Con Paraguay (1876) rige el Talweg de los ríos Paraguay y Paraná, y se afianzó Formosa al sur del Pilcomayo. Con Brasil (1895) quedaron 30 km de frontera seca en Bernardo de Irigoyen y el Salto Unión en Cataratas. Con Uruguay, en el Río de la Plata rige una línea media de 23 puntos con aguas de uso común (navegación y pesca) y límite marítimo de 200 millas."
         },
@@ -3959,10 +3959,10 @@
           q: "Contá qué estableció el Tratado de 1881 con Chile y cómo se resolvieron Canal de Beagle (1984), Laguna del Desierto (1994) y Hielos Continentales (1998).",
           hint: "Nombrá las altas cumbres que dividen aguas, Juan Pablo II / plebiscito, el fallo latinoamericano y el Monte Fitz Roy.",
           keywords: [
-            { label: "1881: Altas cumbres divisorias de aguas", patterns: ["1881", "ALTAS CUMBRES", "DIVISORIA"] },
-            { label: "1984: Canal de Beagle / Juan Pablo II / plebiscito", patterns: ["BEAGLE", "1984", "JUAN PABLO", "PLEBISCITO", "PICTON"] },
+            { label: "1881: Altas cumbres divisorias de aguas", patterns: ["1881", "ALTAS CUMBRES", "DIVISORIA", "CORDILLERA"] },
+            { label: "1984: Canal de Beagle / Juan Pablo II / plebiscito", patterns: ["BEAGLE", "1984", "JUAN PABLO", "PAPA", "VATICANO", "PLEBISCITO", "PICTON"] },
             { label: "1994: Laguna del Desierto (Argentina)", patterns: ["LAGUNA DEL DESIERTO", "1994"] },
-            { label: "1998: Hielos Continentales / Monte Fitz Roy", patterns: ["HIELOS", "1998", "FITZ ROY", "DAUDET"] }
+            { label: "1998: Hielos Continentales / Monte Fitz Roy", patterns: ["HIELOS", "1998", "FITZ ROY", "FITZ", "DAUDET"] }
           ],
           modelo: "El Tratado de 1881 fijó el límite en la Cordillera por las altas cumbres que dividen aguas y dividió Tierra del Fuego. El Canal de Beagle (islas Picton, Lennox y Nueva) se resolvió en 1984 con mediación del Papa Juan Pablo II y un plebiscito en Argentina. En 1994, un tribunal latinoamericano otorgó Laguna del Desierto a Argentina. En 1998 se acordó una línea geométrica en Hielos Continentales entre el Monte Fitz Roy y el Cerro Daudet."
         },
@@ -3972,7 +3972,7 @@
           q: "¿En cuántas provincias se divide Argentina (más CABA) y cuáles son las capitales que NO llevan el mismo nombre que su provincia?",
           hint: "No te olvides de San Fernando del Valle de Catamarca, Viedma (Río Negro), Rawson (Chubut), La Plata, Paraná, Posadas, Resistencia, Santa Rosa, Río Gallegos, Ushuaia...",
           keywords: [
-            { label: "23 provincias + CABA", patterns: ["23", "CABA", "CIUDAD AUTONOMA"] },
+            { label: "23 provincias + CABA", patterns: ["23", "VEINTITRES", "CABA", "CIUDAD AUTONOMA", "CAPITAL FEDERAL"] },
             { label: "S.F. del Valle de Catamarca", patterns: ["VALLE DE CATAMARCA", "SAN FERNANDO"] },
             { label: "Viedma (Río Negro)", patterns: ["VIEDMA"] },
             { label: "Rawson (Chubut)", patterns: ["RAWSON"] },
@@ -3988,8 +3988,8 @@
           hint: "¡No te olvides de incluir a Salta en el NOA, los oasis de riego en Cuyo y Tandilia/Ventania en la Pampeana!",
           keywords: [
             { label: "Concepto de región (natural + cultural)", patterns: ["NATURAL", "CULTURAL", "ESPACIAL", "TERRITORIO"] },
-            { label: "NEA (Misiones, Corrientes, Formosa, Chaco)", patterns: ["NEA", "ESTEROS", "MISIONERA"] },
-            { label: "NOA (con Salta / Puna / Yunga)", patterns: ["NOA", "SALTA", "PUNA", "YUNGA"] },
+            { label: "NEA (Misiones, Corrientes, Formosa, Chaco)", patterns: ["NEA", "NORDESTE", "ESTEROS", "MISIONERA"] },
+            { label: "NOA (con Salta / Puna / Yunga)", patterns: ["NOA", "NOROESTE", "SALTA", "PUNA", "YUNGA"] },
             { label: "Cuyo (oasis irrigados por deshielo)", patterns: ["CUYO", "OASIS", "DESHIELO", "ARID"] },
             { label: "Pampeana (llanura, pastizal, Tandilia/Ventania)", patterns: ["PAMPEANA", "LLANURA", "PASTIZAL", "TANDILIA", "VENTANIA"] },
             { label: "Metropolitana (CABA + PGBA)", patterns: ["METROPOLITANA", "PGBA", "GRAN BUENOS AIRES"] }
@@ -4002,8 +4002,8 @@
           q: "Compará las dos subregiones de la Patagonia (Andina y Extraandina) en relieve, bioma y dónde se concentra su población.",
           hint: "Mencioná las 5 provincias patagónicas, montañas/bosque vs. mesetas/estepa y valles/puertos.",
           keywords: [
-            { label: "5 provincias (NQN, RN, CHB, SC, TDF)", patterns: ["NEUQUEN", "RIO NEGRO", "CHUBUT", "SANTA CRUZ", "TIERRA DEL FUEGO"] },
-            { label: "Andina: montañas y bosque patagónico", patterns: ["ANDINA", "MONTAN", "BOSQUE"] },
+            { label: "5 provincias (NQN, RN, CHB, SC, TDF)", patterns: ["NEUQUEN", "RIO NEGRO", "CHUBUT", "SANTA CRUZ", "TIERRA DEL FUEGO", "CINCO PROVINCIAS", "5 PROVINCIAS"] },
+            { label: "Andina: montañas y bosque patagónico", patterns: ["ANDINA", "ANDES", "CORDILLERA", "MONTAN", "BOSQUE"] },
             { label: "Extraandina: meseta escalonada y estepa", patterns: ["EXTRAANDINA", "MESETA", "ESTEPA", "CANADON"] },
             { label: "Población en valles y puertos costeros", patterns: ["VALLE", "PUERTO"] }
           ],
@@ -4072,8 +4072,16 @@
 
       function toggleOralDictate(qid) {
         if (oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate") {
-          oralRuntime.interimText[qid] = "Grabación pausada y guardada. Podés editar arriba o tocar 'Continuar grabando'.";
-          stopOralSession(qid, true);
+          // Pausa suave: dejamos vivos onresult y recSessionId para que termine de bajar la última frase hablada
+          oralRuntime.activeId = null;
+          oralRuntime.activeMode = null;
+          oralRuntime.interimText[qid] = "⏳ Finalizando última frase...";
+          updateOralCardUi(qid);
+          if (oralRuntime.recognition) {
+            try { oralRuntime.recognition.stop(); } catch (e) {}
+          }
+          const ta = document.getElementById("oral-ta-" + qid);
+          if (ta && typeof ta.focus === "function") ta.focus();
           return;
         }
         stopOralSession(null, false);
@@ -4099,7 +4107,7 @@
             let finalTranscript = "";
             for (let i = event.resultIndex; i < event.results.length; ++i) {
               if (event.results[i].isFinal) {
-                finalTranscript += event.results[i][0].transcript;
+                finalTranscript += " " + event.results[i][0].transcript;
               }
             }
             const ta = document.getElementById("oral-ta-" + qid);
@@ -4111,7 +4119,11 @@
               state.oralAnswers[qid] = ta.value;
               saveState();
               updateOralProgressBadge();
-              updateOralCardUi(qid);
+              if (oralRuntime.evalResults[qid]) {
+                evaluateOralAnswer(qid);
+              } else {
+                updateOralCardUi(qid);
+              }
             }
           };
 
@@ -4121,17 +4133,29 @@
               oralRuntime.interimText[qid] = "Permiso de micrófono denegado en el navegador. Habilitalo en el candado de la barra.";
             } else if (event && event.error === "no-speech") {
               oralRuntime.interimText[qid] = "No se detectó voz (silencio). Tocá 'Continuar grabando' para volver a dictar.";
+            } else if (event && event.error === "aborted") {
+              return;
             } else {
               oralRuntime.interimText[qid] = "Dictado pausado (" + (event && event.error ? event.error : "aviso") + ").";
             }
-            stopOralSession(null, true);
+            oralRuntime.activeId = null;
+            oralRuntime.activeMode = null;
+            updateOralCardUi(qid);
           };
 
           instance.onend = () => {
-            if (oralRuntime.recSessionId === mySid && oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate") {
-              oralRuntime.interimText[qid] = "Dictado pausado y guardado. Tocá 'Continuar grabando' para agregar más.";
-              stopOralSession(null, true);
+            if (oralRuntime.recSessionId !== mySid) return;
+            oralRuntime.recognition = null;
+            oralRuntime.activeId = null;
+            oralRuntime.activeMode = null;
+            const ta = document.getElementById("oral-ta-" + qid);
+            if (ta) {
+              state.oralAnswers[qid] = ta.value;
+              saveState();
+              updateOralProgressBadge();
             }
+            oralRuntime.interimText[qid] = "✅ Grabación pausada y guardada. Podés editar arriba o tocar 'Continuar grabando'.";
+            updateOralCardUi(qid);
           };
 
           oralRuntime.recognition = instance;
@@ -4198,7 +4222,7 @@
         state.oralAnswers[qid] = txt;
         saveState();
         updateOralProgressBadge();
-        const norm = normalizeText(txt);
+        const norm = normalizeText(txt).replace(/(\d)[.,\s]+(?=\d{3}\b)/g, "$1");
         const hits = [];
         const misses = [];
         qObj.keywords.forEach(kw => {
