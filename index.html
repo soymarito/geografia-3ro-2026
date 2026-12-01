@@ -1030,9 +1030,10 @@
       align-items: center;
       gap: 6px;
     }
-    .mic-btn.recording {
+    .mic-btn.recording, .btn.recording {
       background: #dc2626;
       border-color: #991b1b;
+      color: #ffffff;
       animation: micPulse 1.2s infinite;
     }
     @keyframes micPulse {
@@ -1595,14 +1596,14 @@
           <div>
             <h2>🎤 Evaluación Oral y Escrita por Audio (Estilo Dictado Editable)</h2>
             <p style="margin:2px 0 0;font-size:0.9rem;color:var(--muted);">
-              Tocá <strong>Dictar y grabar</strong> desde el celu o la compu para responder hablando. Podés pausar, escuchar tu audio, editar el texto a mano y volver a dictar hasta redondear bien tu idea; luego tocá <strong>Evaluar</strong> para ver qué conceptos clave incluiste y qué te faltó.
+              Tocá <strong>🎤 Dictar a texto</strong> para convertir tu voz en texto en vivo directo en el cuadro de respuesta (podés pausar, editar a mano y volver a dictar hasta redondear tu idea). Si querés escucharte hablando, usá <strong>🎙️ Grabar audio</strong>; luego tocá <strong>🔍 Evaluar mi respuesta</strong>.
             </p>
           </div>
           <span class="badge badge-c1" id="oral-progress-badge">0 / 8 respondidas</span>
         </div>
         <div class="oral-toolbar">
           <div style="font-size:0.84rem;color:var(--muted);">
-            💡 <em>Consejo: en Android/Chrome funciona directo por voz; si usás otro navegador podés usar el micrófono del teclado del celu o escribir y grabarte para escucharte.</em>
+            💡 <em>Tip para celu: en Chrome de Android podés usar <strong>🎤 Dictar a texto</strong> o tocar dentro del cuadro y usar el micrófono de tu teclado.</em>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button type="button" class="btn btn-sm" id="btn-oral-copy">📋 Copiar respuestas</button>
@@ -4012,7 +4013,11 @@
 
       let oralRuntime = {
         activeId: null,
+        activeMode: null,
         recognition: null,
+        restartTimer: null,
+        recSessionId: 0,
+        baseText: "",
         mediaRecorder: null,
         mediaStream: null,
         chunks: [],
@@ -4022,10 +4027,20 @@
         showModels: {}
       };
 
-      function stopOralRecording() {
+      function stopOralSession(focusTaId, keepNotice) {
         const prevId = oralRuntime.activeId;
+        if (oralRuntime.restartTimer) {
+          clearTimeout(oralRuntime.restartTimer);
+          oralRuntime.restartTimer = null;
+        }
+        oralRuntime.recSessionId += 1;
         if (oralRuntime.recognition) {
-          try { oralRuntime.recognition.onend = null; oralRuntime.recognition.stop(); } catch (e) {}
+          try {
+            oralRuntime.recognition.onresult = null;
+            oralRuntime.recognition.onerror = null;
+            oralRuntime.recognition.onend = null;
+            oralRuntime.recognition.stop();
+          } catch (e) {}
           oralRuntime.recognition = null;
         }
         if (oralRuntime.mediaRecorder && oralRuntime.mediaRecorder.state !== "inactive") {
@@ -4035,106 +4050,170 @@
           try { oralRuntime.mediaStream.getTracks().forEach(t => t.stop()); } catch (e) {}
           oralRuntime.mediaStream = null;
         }
-        oralRuntime.activeId = null;
         if (prevId) {
-          oralRuntime.interimText[prevId] = "";
+          const ta = document.getElementById("oral-ta-" + prevId);
+          if (ta) {
+            state.oralAnswers[prevId] = ta.value;
+            saveState();
+            updateOralProgressBadge();
+          }
+        }
+        oralRuntime.activeId = null;
+        oralRuntime.activeMode = null;
+        if (prevId) {
+          if (!keepNotice) oralRuntime.interimText[prevId] = "";
           updateOralCardUi(prevId);
+        }
+        if (focusTaId) {
+          const ta = document.getElementById("oral-ta-" + focusTaId);
+          if (ta && typeof ta.focus === "function") ta.focus();
         }
       }
 
-      async function toggleOralRecording(qid) {
-        if (oralRuntime.activeId === qid) {
-          stopOralRecording();
+      function toggleOralDictate(qid) {
+        if (oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate") {
+          stopOralSession(qid, false);
           return;
         }
-        stopOralRecording();
-        oralRuntime.activeId = qid;
-        oralRuntime.interimText[qid] = "Preparando micrófono...";
-        updateOralCardUi(qid);
+        stopOralSession(null, false);
 
-        // 1) Grabación de audio real para reproducir después
-        if (navigator.mediaDevices && typeof navigator.mediaDevices.getUserMedia === "function" && typeof MediaRecorder !== "undefined") {
-          try {
-            const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
-            oralRuntime.mediaStream = stream;
-            oralRuntime.chunks = [];
-            const mr = new MediaRecorder(stream);
-            oralRuntime.mediaRecorder = mr;
-            mr.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) oralRuntime.chunks.push(ev.data); };
-            mr.onstop = () => {
-              if (oralRuntime.chunks.length) {
-                const blob = new Blob(oralRuntime.chunks, { type: mr.mimeType || "audio/webm" });
-                if (oralRuntime.audioUrls[qid]) URL.revokeObjectURL(oralRuntime.audioUrls[qid]);
-                oralRuntime.audioUrls[qid] = URL.createObjectURL(blob);
-                updateOralCardUi(qid);
-              }
-            };
-            mr.start();
-          } catch (err) {
-            oralRuntime.interimText[qid] = "No se pudo abrir el micrófono (" + (err && err.name ? err.name : "permiso") + "). Podés escribir o usar el micrófono del teclado del celu.";
-          }
+        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+        if (!SR) {
+          oralRuntime.interimText[qid] = "Este navegador no tiene dictado por voz integrado. Abrí en Google Chrome o tocá dentro de la caja y usá el micrófono del teclado del celu.";
+          updateOralCardUi(qid);
+          return;
         }
 
-        // 2) Transcripción continua estilo dictado editable
-        const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-        if (SR) {
+        const ta = document.getElementById("oral-ta-" + qid);
+        oralRuntime.baseText = (ta ? ta.value : (state.oralAnswers[qid] || "")).trim();
+        oralRuntime.activeId = qid;
+        oralRuntime.activeMode = "dictate";
+        oralRuntime.interimText[qid] = "🔴 Escuchando... hablá tranquilo (se escribe directo en la caja). Tocá 'Pausar dictado' para editar.";
+        updateOralCardUi(qid);
+
+        const mySid = oralRuntime.recSessionId;
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
+
+        function startOneRec() {
+          if (oralRuntime.recSessionId !== mySid || oralRuntime.activeId !== qid || oralRuntime.activeMode !== "dictate") return;
           try {
             const rec = new SR();
             rec.lang = "es-AR";
-            rec.continuous = true;
             rec.interimResults = true;
+            rec.continuous = !isAndroid;
+
             rec.onresult = (event) => {
-              let interim = "";
-              let addedFinal = "";
-              for (let i = event.resultIndex; i < event.results.length; i++) {
-                const res = event.results[i];
-                if (res.isFinal) addedFinal += " " + res[0].transcript.trim();
-                else interim += res[0].transcript;
+              if (oralRuntime.recSessionId !== mySid) return;
+              let fin = "";
+              let inter = "";
+              for (let i = 0; i < event.results.length; i++) {
+                const seg = event.results[i];
+                const txt = seg[0] && seg[0].transcript ? seg[0].transcript.trim() : "";
+                if (!txt) continue;
+                if (seg.isFinal) fin += (fin ? " " : "") + txt;
+                else inter += (inter ? " " : "") + txt;
               }
-              if (addedFinal.trim()) {
-                const ta = document.getElementById("oral-ta-" + qid);
-                const curVal = (ta ? ta.value : (state.oralAnswers[qid] || "")).trim();
-                const merged = curVal ? (curVal + " " + addedFinal.trim()) : addedFinal.trim();
-                state.oralAnswers[qid] = merged;
-                if (ta) ta.value = merged;
-                saveState();
-                updateOralProgressBadge();
-              }
-              oralRuntime.interimText[qid] = interim ? ("Escuchando: " + interim) : "Escuchando... hablá tranquilo y pausá cuando quieras editar.";
+              const combined = [oralRuntime.baseText, fin, inter].filter(Boolean).join(" ");
+              const box = document.getElementById("oral-ta-" + qid);
+              state.oralAnswers[qid] = combined;
+              if (box) box.value = combined;
+              saveState();
+              updateOralProgressBadge();
+
+              oralRuntime.interimText[qid] = inter
+                ? ("🔴 Escuchando: \"" + inter + "\"")
+                : "🔴 Escuchando... hablá tranquilo (se escribe directo arriba). Tocá 'Pausar dictado' para editar.";
               const intEl = document.getElementById("oral-interim-" + qid);
               if (intEl) {
                 intEl.style.display = "block";
                 intEl.textContent = oralRuntime.interimText[qid];
               }
             };
+
             rec.onerror = (ev) => {
-              oralRuntime.interimText[qid] = ev.error === "not-allowed"
-                ? "Permiso de micrófono denegado. Habilitalo en el candado del navegador o usá el teclado por voz del celu."
-                : "Dictado pausado (" + ev.error + "). Seguís grabando audio o podés editar el texto.";
-              updateOralCardUi(qid);
+              if (oralRuntime.recSessionId !== mySid) return;
+              const err = ev && ev.error ? ev.error : "desconocido";
+              if (err === "no-speech" || err === "aborted") return;
+              const msgs = {
+                "not-allowed": "Permiso de micrófono denegado. Habilitalo en el candado de la barra de direcciones.",
+                "service-not-allowed": "Permiso de voz bloqueado por el navegador. Usá Google Chrome o el micrófono del teclado.",
+                "audio-capture": "No se detectó micrófono disponible en el dispositivo.",
+                "network": "El dictado necesita conexión a internet en este dispositivo."
+              };
+              oralRuntime.interimText[qid] = msgs[err] || ("Dictado detenido (" + err + "). Podés editar el texto o usar el micrófono del teclado.");
+              stopOralSession(null, true);
             };
+
             rec.onend = () => {
-              if (oralRuntime.activeId === qid) {
-                // Reintentar mantener escucha mientras no haya tocado Pausar
-                try { rec.start(); } catch (e) { stopOralRecording(); }
-              }
+              if (oralRuntime.recSessionId !== mySid || oralRuntime.activeId !== qid || oralRuntime.activeMode !== "dictate") return;
+              const box = document.getElementById("oral-ta-" + qid);
+              oralRuntime.baseText = (box ? box.value : (state.oralAnswers[qid] || "")).trim();
+              oralRuntime.restartTimer = setTimeout(startOneRec, 120);
             };
+
             oralRuntime.recognition = rec;
             rec.start();
-            oralRuntime.interimText[qid] = "Escuchando... hablá tranquilo. Al pausar podés editar tu texto y seguir dictando.";
           } catch (e) {
-            oralRuntime.interimText[qid] = "Grabando audio (tu navegador no admite dictado automático directo; podés escribir o usar el micrófono del teclado).";
+            oralRuntime.interimText[qid] = "No se pudo iniciar el dictado directo (" + (e && e.message ? e.message : "error") + "). Probá con el micrófono del teclado del celu.";
+            stopOralSession(null, true);
           }
-        } else {
-          oralRuntime.interimText[qid] = "Grabando audio. Este navegador no trae dictado Web Speech integrado: escuchá tu audio y escribí/editá abajo (en Chrome Android podés dictar directo con el micrófono del teclado).";
         }
+
+        startOneRec();
+      }
+
+      async function toggleOralAudioRec(qid) {
+        if (oralRuntime.activeId === qid && oralRuntime.activeMode === "audio") {
+          stopOralSession(null, false);
+          return;
+        }
+        stopOralSession(null, false);
+
+        if (!navigator.mediaDevices || typeof navigator.mediaDevices.getUserMedia !== "function" || typeof MediaRecorder === "undefined") {
+          oralRuntime.interimText[qid] = "Este navegador no admite grabación de audio directa.";
+          updateOralCardUi(qid);
+          return;
+        }
+
+        oralRuntime.activeId = qid;
+        oralRuntime.activeMode = "audio";
+        oralRuntime.interimText[qid] = "🎙️ Grabando tu voz en audio (para escucharte al terminar). Tocá 'Detener audio' cuando termines.";
         updateOralCardUi(qid);
+
+        try {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          if (oralRuntime.activeId !== qid || oralRuntime.activeMode !== "audio") {
+            stream.getTracks().forEach(t => t.stop());
+            return;
+          }
+          oralRuntime.mediaStream = stream;
+          oralRuntime.chunks = [];
+          const mr = new MediaRecorder(stream);
+          oralRuntime.mediaRecorder = mr;
+          mr.ondataavailable = (ev) => { if (ev.data && ev.data.size > 0) oralRuntime.chunks.push(ev.data); };
+          mr.onstop = () => {
+            if (oralRuntime.chunks.length) {
+              const blob = new Blob(oralRuntime.chunks, { type: mr.mimeType || "audio/webm" });
+              if (oralRuntime.audioUrls[qid]) URL.revokeObjectURL(oralRuntime.audioUrls[qid]);
+              oralRuntime.audioUrls[qid] = URL.createObjectURL(blob);
+              updateOralCardUi(qid);
+            }
+          };
+          mr.start();
+        } catch (err) {
+          oralRuntime.interimText[qid] = "No se pudo abrir el micrófono para grabar audio (" + (err && err.name ? err.name : "permiso") + ").";
+          stopOralSession(null, true);
+        }
       }
 
       function evaluateOralAnswer(qid) {
         const qObj = ORAL_QUESTIONS.find(x => x.id === qid);
         if (!qObj) return;
-        const txt = state.oralAnswers[qid] || "";
+        const ta = document.getElementById("oral-ta-" + qid);
+        const txt = ta ? ta.value : (state.oralAnswers[qid] || "");
+        state.oralAnswers[qid] = txt;
+        saveState();
+        updateOralProgressBadge();
         const norm = normalizeText(txt);
         const hits = [];
         const misses = [];
@@ -4155,19 +4234,25 @@
 
       function updateOralCardUi(qid) {
         const micBtn = document.getElementById("oral-mic-" + qid);
+        const recBtn = document.getElementById("oral-rec-" + qid);
         const intEl = document.getElementById("oral-interim-" + qid);
         const audEl = document.getElementById("oral-audio-" + qid);
         const evalEl = document.getElementById("oral-eval-" + qid);
         const modEl = document.getElementById("oral-model-" + qid);
-        const isRec = oralRuntime.activeId === qid;
+        const isDictating = oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate";
+        const isRecordingAudio = oralRuntime.activeId === qid && oralRuntime.activeMode === "audio";
 
         if (micBtn) {
-          micBtn.classList.toggle("recording", isRec);
-          micBtn.innerHTML = isRec ? "⏹️ Pausar dictado/audio" : "🎤 Dictar y grabar";
+          micBtn.classList.toggle("recording", isDictating);
+          micBtn.innerHTML = isDictating ? "⏹️ Pausar dictado" : "🎤 Dictar a texto";
+        }
+        if (recBtn) {
+          recBtn.classList.toggle("recording", isRecordingAudio);
+          recBtn.innerHTML = isRecordingAudio ? "⏹️ Detener audio" : "🎙️ Grabar audio";
         }
         if (intEl) {
           const msg = oralRuntime.interimText[qid] || "";
-          intEl.style.display = (isRec || msg) ? "block" : "none";
+          intEl.style.display = (isDictating || isRecordingAudio || msg) ? "block" : "none";
           intEl.textContent = msg;
         }
         if (audEl) {
@@ -4263,13 +4348,14 @@
             <h3 class="oral-q-title">${idx + 1}. ${escapeHtml(qObj.q)}</h3>
             <div class="oral-hint">💡 <strong>Pista:</strong> ${escapeHtml(qObj.hint)}</div>
             <div class="oral-controls">
-              <button type="button" class="mic-btn" id="oral-mic-${qObj.id}" data-oral-rec="${qObj.id}">🎤 Dictar y grabar</button>
+              <button type="button" class="mic-btn" id="oral-mic-${qObj.id}" data-oral-dictate="${qObj.id}">🎤 Dictar a texto</button>
+              <button type="button" class="btn btn-sm" id="oral-rec-${qObj.id}" data-oral-audiorec="${qObj.id}">🎙️ Grabar audio</button>
               <button type="button" class="btn btn-primary btn-sm" data-oral-eval="${qObj.id}">🔍 Evaluar mi respuesta</button>
               <button type="button" class="btn btn-sm" data-oral-model="${qObj.id}">📖 Ver respuesta modelo</button>
               <button type="button" class="btn btn-sm" data-oral-clear="${qObj.id}">🧹 Borrar texto</button>
             </div>
             <div class="interim-bar" id="oral-interim-${qObj.id}" style="display:none;"></div>
-            <textarea class="oral-textarea" id="oral-ta-${qObj.id}" placeholder="Hablá tocando 'Dictar y grabar' o escribí acá. Podés pausar, corregir lo que se escribió y seguir dictando hasta redondear tu idea...">${escapeHtml(state.oralAnswers[qObj.id] || "")}</textarea>
+            <textarea class="oral-textarea" id="oral-ta-${qObj.id}" placeholder="Tocá '🎤 Dictar a texto' para hablar y que se escriba acá en vivo, o escribí/usá el micrófono del teclado del celu...">${escapeHtml(state.oralAnswers[qObj.id] || "")}</textarea>
             <div class="audio-player-box" id="oral-audio-${qObj.id}" style="display:none;"></div>
             <div class="eval-result-box" id="oral-eval-${qObj.id}" style="display:none;"></div>
             <div class="model-ans-box" id="oral-model-${qObj.id}" style="display:none;">
@@ -4280,14 +4366,20 @@
 
         container.querySelectorAll(".oral-textarea").forEach(ta => {
           const qid = ta.id.replace("oral-ta-", "");
-          ta.addEventListener("input", () => {
+          const syncTa = () => {
             state.oralAnswers[qid] = ta.value;
             saveState();
             updateOralProgressBadge();
-          });
+          };
+          ta.addEventListener("input", syncTa);
+          ta.addEventListener("change", syncTa);
+          ta.addEventListener("keyup", syncTa);
         });
-        container.querySelectorAll("[data-oral-rec]").forEach(btn => {
-          btn.addEventListener("click", () => toggleOralRecording(btn.getAttribute("data-oral-rec")));
+        container.querySelectorAll("[data-oral-dictate]").forEach(btn => {
+          btn.addEventListener("click", () => toggleOralDictate(btn.getAttribute("data-oral-dictate")));
+        });
+        container.querySelectorAll("[data-oral-audiorec]").forEach(btn => {
+          btn.addEventListener("click", () => toggleOralAudioRec(btn.getAttribute("data-oral-audiorec")));
         });
         container.querySelectorAll("[data-oral-eval]").forEach(btn => {
           btn.addEventListener("click", () => evaluateOralAnswer(btn.getAttribute("data-oral-eval")));
