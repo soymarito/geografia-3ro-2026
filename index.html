@@ -1068,6 +1068,16 @@
       border-color: var(--emerald);
       box-shadow: 0 0 0 3px rgba(13, 148, 136, 0.14);
     }
+    .live-preview-line {
+      margin-top: 6px;
+      padding: 7px 11px;
+      border-radius: 9px;
+      background: #eff6ff;
+      border: 1px dashed #60a5fa;
+      color: #1e3a8a;
+      font-size: 0.88rem;
+      font-style: italic;
+    }
     .audio-player-box {
       display: flex;
       flex-wrap: wrap;
@@ -1596,7 +1606,7 @@
           <div>
             <h2>🎤 Evaluación Oral y Escrita por Audio (Estilo Dictado Editable)</h2>
             <p style="margin:2px 0 0;font-size:0.9rem;color:var(--muted);">
-              Tocá <strong>🎤 Grabar respuesta</strong> para dictar por voz directo en la caja (con el mismo motor probado de <em>Descubre tu Elemento</em>: podés pausar, editar y volver a tocar <strong>Continuar grabando</strong> sin perder nada). Si querés escuchar tu voz grabada aparte, usá <strong>🎙️ Audio (escucharme)</strong>; luego tocá <strong>🔍 Evaluar mi respuesta</strong>.
+              Tocá <strong>🎤 Grabar respuesta</strong> para dictar en español argentino (mantiene la pantalla despierta en el celu, muestra vista previa en vivo debajo del cuadro y se reinicia solo en explicaciones largas hasta que toques <strong>Pausar / Detener</strong>). Si querés escuchar tu voz grabada aparte, usá <strong>🎙️ Audio (escucharme)</strong>; luego tocá <strong>🔍 Evaluar mi respuesta</strong>.
             </p>
           </div>
           <span class="badge badge-c1" id="oral-progress-badge">0 / 8 respondidas</span>
@@ -4014,24 +4024,112 @@
       let oralRuntime = {
         activeId: null,
         activeMode: null,
+        wantDictate: false,
+        wakeLock: null,
         recognition: null,
         restartTimer: null,
+        pauseFallbackTimer: null,
         recSessionId: 0,
-        baseText: "",
+        lastCommittedSeg: "",
+        lastCommittedAt: 0,
         mediaRecorder: null,
         mediaStream: null,
         chunks: [],
         audioUrls: {},
         interimText: {},
+        pendingInterim: {},
         evalResults: {},
         showModels: {}
       };
 
+      async function acquireWakeLock() {
+        try {
+          if (!("wakeLock" in navigator) || !navigator.wakeLock || oralRuntime.wakeLock) return;
+          const wl = await navigator.wakeLock.request("screen");
+          oralRuntime.wakeLock = wl;
+          if (wl && typeof wl.addEventListener === "function") {
+            wl.addEventListener("release", () => {
+              if (oralRuntime.wakeLock === wl) oralRuntime.wakeLock = null;
+            });
+          }
+        } catch (e) { /* navegador sin Wake Lock o bateria baja */ }
+      }
+
+      async function releaseWakeLock() {
+        try {
+          if (oralRuntime.wakeLock) {
+            const wl = oralRuntime.wakeLock;
+            oralRuntime.wakeLock = null;
+            await wl.release();
+          }
+        } catch (e) {}
+      }
+
+      document.addEventListener("visibilitychange", () => {
+        if (document.visibilityState === "visible" && (oralRuntime.wantDictate || oralRuntime.activeMode === "audio")) {
+          acquireWakeLock();
+        }
+      });
+
+      function appendSpeechSegment(qid, rawText) {
+        const clean = String(rawText || "").replace(/\s+/g, " ").trim();
+        if (!clean) return false;
+
+        const now = Date.now();
+        const normSeg = normalizeText(clean);
+        if (oralRuntime.lastCommittedSeg && normSeg === normalizeText(oralRuntime.lastCommittedSeg) && (now - oralRuntime.lastCommittedAt) < 3500) {
+          return false;
+        }
+
+        const ta = document.getElementById("oral-ta-" + qid);
+        const currentVal = (ta ? ta.value : (state.oralAnswers[qid] || "")).trim();
+        let toAppend = clean;
+
+        if (currentVal) {
+          const prevWords = currentVal.split(/\s+/);
+          const nextWords = clean.split(/\s+/);
+          const maxOverlap = Math.min(8, prevWords.length, nextWords.length);
+          for (let k = maxOverlap; k >= 1; k--) {
+            const tailNorm = normalizeText(prevWords.slice(-k).join(" "));
+            const headNorm = normalizeText(nextWords.slice(0, k).join(" "));
+            if (tailNorm === headNorm) {
+              toAppend = nextWords.slice(k).join(" ").trim();
+              break;
+            }
+          }
+        }
+
+        if (!toAppend) return false;
+        const merged = currentVal ? (currentVal + " " + toAppend) : toAppend;
+        if (ta) ta.value = merged;
+        state.oralAnswers[qid] = merged;
+        oralRuntime.lastCommittedSeg = clean;
+        oralRuntime.lastCommittedAt = now;
+        saveState();
+        updateOralProgressBadge();
+        if (oralRuntime.evalResults[qid]) {
+          evaluateOralAnswer(qid);
+        }
+        return true;
+      }
+
+      function rescuePendingInterim(qid) {
+        const pending = (oralRuntime.pendingInterim[qid] || "").trim();
+        if (!pending) return false;
+        oralRuntime.pendingInterim[qid] = "";
+        return appendSpeechSegment(qid, pending);
+      }
+
       function stopOralSession(focusTaId, keepNotice) {
         const prevId = oralRuntime.activeId;
+        oralRuntime.wantDictate = false;
         if (oralRuntime.restartTimer) {
           clearTimeout(oralRuntime.restartTimer);
           oralRuntime.restartTimer = null;
+        }
+        if (oralRuntime.pauseFallbackTimer) {
+          clearTimeout(oralRuntime.pauseFallbackTimer);
+          oralRuntime.pauseFallbackTimer = null;
         }
         oralRuntime.recSessionId += 1;
         if (oralRuntime.recognition) {
@@ -4051,6 +4149,7 @@
           oralRuntime.mediaStream = null;
         }
         if (prevId) {
+          rescuePendingInterim(prevId);
           const ta = document.getElementById("oral-ta-" + prevId);
           if (ta) {
             state.oralAnswers[prevId] = ta.value;
@@ -4060,7 +4159,9 @@
         }
         oralRuntime.activeId = null;
         oralRuntime.activeMode = null;
+        releaseWakeLock();
         if (prevId) {
+          oralRuntime.pendingInterim[prevId] = "";
           if (!keepNotice) oralRuntime.interimText[prevId] = "";
           updateOralCardUi(prevId);
         }
@@ -4072,18 +4173,35 @@
 
       function toggleOralDictate(qid) {
         if (oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate") {
-          // Pausa suave: dejamos vivos onresult y recSessionId para que termine de bajar la última frase hablada
+          // Pausa suave: mantenemos vivos onresult/onend y rescatamos lo pendiente si queda a mitad de frase
+          oralRuntime.wantDictate = false;
           oralRuntime.activeId = null;
           oralRuntime.activeMode = null;
+          if (oralRuntime.restartTimer) {
+            clearTimeout(oralRuntime.restartTimer);
+            oralRuntime.restartTimer = null;
+          }
           oralRuntime.interimText[qid] = "⏳ Finalizando última frase...";
           updateOralCardUi(qid);
+          const curSid = oralRuntime.recSessionId;
           if (oralRuntime.recognition) {
             try { oralRuntime.recognition.stop(); } catch (e) {}
           }
+          if (oralRuntime.pauseFallbackTimer) clearTimeout(oralRuntime.pauseFallbackTimer);
+          oralRuntime.pauseFallbackTimer = setTimeout(() => {
+            if (oralRuntime.recSessionId === curSid && !oralRuntime.wantDictate) {
+              rescuePendingInterim(qid);
+              oralRuntime.recognition = null;
+              releaseWakeLock();
+              oralRuntime.interimText[qid] = "✅ Grabación pausada y guardada. Podés editar arriba o tocar 'Continuar grabando'.";
+              updateOralCardUi(qid);
+            }
+          }, 900);
           const ta = document.getElementById("oral-ta-" + qid);
           if (ta && typeof ta.focus === "function") ta.focus();
           return;
         }
+
         stopOralSession(null, false);
 
         const SpeechRecognitionAPI = window.SpeechRecognition || window.webkitSpeechRecognition;
@@ -4093,81 +4211,116 @@
           return;
         }
 
-        try {
-          const instance = new SpeechRecognitionAPI();
-          instance.lang = "es-ES";
-          instance.continuous = true;
-          instance.interimResults = false;
+        oralRuntime.wantDictate = true;
+        oralRuntime.activeId = qid;
+        oralRuntime.activeMode = "dictate";
+        oralRuntime.pendingInterim[qid] = "";
+        oralRuntime.lastCommittedSeg = "";
+        oralRuntime.lastCommittedAt = 0;
+        const mySid = oralRuntime.recSessionId + 1;
+        oralRuntime.recSessionId = mySid;
+        const isAndroid = /Android/i.test(navigator.userAgent || "");
 
-          const mySid = oralRuntime.recSessionId + 1;
-          oralRuntime.recSessionId = mySid;
+        acquireWakeLock();
+        oralRuntime.interimText[qid] = "🔴 Escuchando (es-AR · pantalla activa)... hablá tranquilo.";
+        updateOralCardUi(qid);
 
-          instance.onresult = (event) => {
-            if (oralRuntime.recSessionId !== mySid) return;
-            let finalTranscript = "";
-            for (let i = event.resultIndex; i < event.results.length; ++i) {
-              if (event.results[i].isFinal) {
-                finalTranscript += " " + event.results[i][0].transcript;
+        function startDictateCycle() {
+          if (!oralRuntime.wantDictate || oralRuntime.recSessionId !== mySid || oralRuntime.activeId !== qid) return;
+          try {
+            const instance = new SpeechRecognitionAPI();
+            instance.lang = "es-AR";
+            instance.interimResults = true;
+            // En Android usamos ciclos cortos (continuous=false) con auto-reinicio + escudo anti-duplicado para evitar trabas
+            instance.continuous = !isAndroid;
+
+            instance.onresult = (event) => {
+              if (oralRuntime.recSessionId !== mySid) return;
+              let finalChunk = "";
+              let interimChunk = "";
+              for (let i = event.resultIndex; i < event.results.length; ++i) {
+                const res = event.results[i];
+                const t = res[0] && res[0].transcript ? res[0].transcript : "";
+                if (res.isFinal) finalChunk += " " + t;
+                else interimChunk += " " + t;
               }
-            }
-            const ta = document.getElementById("oral-ta-" + qid);
-            if (ta && finalTranscript.trim()) {
-              const currentVal = ta.value.trim();
-              ta.value = currentVal.length > 0
-                ? currentVal + " " + finalTranscript.trim()
-                : finalTranscript.trim();
-              state.oralAnswers[qid] = ta.value;
-              saveState();
-              updateOralProgressBadge();
-              if (oralRuntime.evalResults[qid]) {
-                evaluateOralAnswer(qid);
-              } else {
+              if (finalChunk.trim()) {
+                oralRuntime.pendingInterim[qid] = "";
+                appendSpeechSegment(qid, finalChunk);
+              }
+              if (interimChunk.trim()) {
+                oralRuntime.pendingInterim[qid] = interimChunk.trim();
+              } else if (finalChunk.trim()) {
+                oralRuntime.pendingInterim[qid] = "";
+              }
+              updateOralCardUi(qid);
+            };
+
+            instance.onerror = (event) => {
+              if (oralRuntime.recSessionId !== mySid) return;
+              const err = event && event.error ? event.error : "aviso";
+              if (err === "no-speech" && oralRuntime.wantDictate) {
+                oralRuntime.interimText[qid] = "🔴 Escuchando (en espera de voz)... hablá cuando quieras.";
                 updateOralCardUi(qid);
+                return;
               }
-            }
-          };
+              if (err === "aborted") return;
+              oralRuntime.wantDictate = false;
+              oralRuntime.activeId = null;
+              oralRuntime.activeMode = null;
+              rescuePendingInterim(qid);
+              releaseWakeLock();
+              if (err === "not-allowed" || err === "service-not-allowed") {
+                oralRuntime.interimText[qid] = "Permiso de micrófono denegado en el navegador. Habilitalo en el candado de la barra.";
+              } else if (err === "audio-capture") {
+                oralRuntime.interimText[qid] = "No se detectó micrófono disponible en el dispositivo.";
+              } else if (err === "network") {
+                oralRuntime.interimText[qid] = "El dictado requiere conexión a internet estable.";
+              } else {
+                oralRuntime.interimText[qid] = "Dictado detenido (" + err + "). Tu texto quedó guardado.";
+              }
+              updateOralCardUi(qid);
+            };
 
-          instance.onerror = (event) => {
-            if (oralRuntime.recSessionId !== mySid) return;
-            if (event && event.error === "not-allowed") {
-              oralRuntime.interimText[qid] = "Permiso de micrófono denegado en el navegador. Habilitalo en el candado de la barra.";
-            } else if (event && event.error === "no-speech") {
-              oralRuntime.interimText[qid] = "No se detectó voz (silencio). Tocá 'Continuar grabando' para volver a dictar.";
-            } else if (event && event.error === "aborted") {
-              return;
-            } else {
-              oralRuntime.interimText[qid] = "Dictado pausado (" + (event && event.error ? event.error : "aviso") + ").";
-            }
-            oralRuntime.activeId = null;
-            oralRuntime.activeMode = null;
-            updateOralCardUi(qid);
-          };
+            instance.onend = () => {
+              if (oralRuntime.recSessionId !== mySid) return;
+              oralRuntime.recognition = null;
+              rescuePendingInterim(qid);
 
-          instance.onend = () => {
-            if (oralRuntime.recSessionId !== mySid) return;
-            oralRuntime.recognition = null;
-            oralRuntime.activeId = null;
-            oralRuntime.activeMode = null;
-            const ta = document.getElementById("oral-ta-" + qid);
-            if (ta) {
-              state.oralAnswers[qid] = ta.value;
-              saveState();
-              updateOralProgressBadge();
-            }
-            oralRuntime.interimText[qid] = "✅ Grabación pausada y guardada. Podés editar arriba o tocar 'Continuar grabando'.";
-            updateOralCardUi(qid);
-          };
+              if (oralRuntime.wantDictate && oralRuntime.activeId === qid && oralRuntime.activeMode === "dictate") {
+                oralRuntime.restartTimer = setTimeout(startDictateCycle, 180);
+                return;
+              }
 
-          oralRuntime.recognition = instance;
-          oralRuntime.activeId = qid;
-          oralRuntime.activeMode = "dictate";
-          oralRuntime.interimText[qid] = "🔴 Escuchando... hablá con naturalidad (al terminar cada frase aparece arriba).";
-          instance.start();
-          updateOralCardUi(qid);
-        } catch (err) {
-          oralRuntime.interimText[qid] = "No se pudo iniciar el micrófono (" + (err && err.message ? err.message : "error") + ").";
-          stopOralSession(null, true);
+              if (oralRuntime.pauseFallbackTimer) {
+                clearTimeout(oralRuntime.pauseFallbackTimer);
+                oralRuntime.pauseFallbackTimer = null;
+              }
+              oralRuntime.activeId = null;
+              oralRuntime.activeMode = null;
+              releaseWakeLock();
+              const ta = document.getElementById("oral-ta-" + qid);
+              if (ta) {
+                state.oralAnswers[qid] = ta.value;
+                saveState();
+                updateOralProgressBadge();
+              }
+              if (!oralRuntime.interimText[qid] || oralRuntime.interimText[qid].startsWith("⏳") || oralRuntime.interimText[qid].startsWith("🔴")) {
+                oralRuntime.interimText[qid] = "✅ Grabación pausada y guardada. Podés editar arriba o tocar 'Continuar grabando'.";
+              }
+              updateOralCardUi(qid);
+            };
+
+            oralRuntime.recognition = instance;
+            instance.start();
+          } catch (err) {
+            oralRuntime.wantDictate = false;
+            oralRuntime.interimText[qid] = "No se pudo iniciar el micrófono (" + (err && err.message ? err.message : "error") + ").";
+            stopOralSession(null, true);
+          }
         }
+
+        startDictateCycle();
       }
 
       async function toggleOralAudioRec(qid) {
@@ -4185,7 +4338,8 @@
 
         oralRuntime.activeId = qid;
         oralRuntime.activeMode = "audio";
-        oralRuntime.interimText[qid] = "🎙️ Grabando tu voz en audio (para escucharte al terminar). Tocá 'Detener audio' cuando termines.";
+        acquireWakeLock();
+        oralRuntime.interimText[qid] = "🎙️ Grabando tu voz en audio (pantalla activa). Tocá 'Detener audio' cuando termines.";
         updateOralCardUi(qid);
 
         try {
@@ -4266,6 +4420,12 @@
           const msg = oralRuntime.interimText[qid] || "";
           intEl.style.display = (isDictating || isRecordingAudio || msg) ? "block" : "none";
           intEl.textContent = msg;
+        }
+        const liveEl = document.getElementById("oral-live-" + qid);
+        if (liveEl) {
+          const live = (oralRuntime.pendingInterim[qid] || "").trim();
+          liveEl.style.display = live ? "block" : "none";
+          liveEl.textContent = live ? ("💬 En vivo: " + live) : "";
         }
         if (audEl) {
           const url = oralRuntime.audioUrls[qid];
@@ -4368,6 +4528,7 @@
             </div>
             <div class="interim-bar" id="oral-interim-${qObj.id}" style="display:none;"></div>
             <textarea class="oral-textarea" id="oral-ta-${qObj.id}" placeholder="Tocá '🎤 Grabar respuesta' para dictar tu respuesta por voz, o escribí acá. Podés pausar, editar y tocar 'Continuar grabando' hasta cerrar tu idea...">${escapeHtml(state.oralAnswers[qObj.id] || "")}</textarea>
+            <div class="live-preview-line" id="oral-live-${qObj.id}" style="display:none;"></div>
             <div class="audio-player-box" id="oral-audio-${qObj.id}" style="display:none;"></div>
             <div class="eval-result-box" id="oral-eval-${qObj.id}" style="display:none;"></div>
             <div class="model-ans-box" id="oral-model-${qObj.id}" style="display:none;">
@@ -4408,6 +4569,7 @@
           btn.addEventListener("click", () => {
             const qid = btn.getAttribute("data-oral-clear");
             state.oralAnswers[qid] = "";
+            oralRuntime.pendingInterim[qid] = "";
             delete oralRuntime.evalResults[qid];
             saveState();
             const ta = document.getElementById("oral-ta-" + qid);
