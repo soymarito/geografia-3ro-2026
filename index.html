@@ -1189,12 +1189,14 @@
   <div class="controls-bar">
     <div class="controls-inner">
       <div class="term-switch" role="group" aria-label="Filtro de cuatrimestre">
-        <button class="pill-btn active" data-term="all">Todo el Año</button>
+        <button class="pill-btn" data-term="all">Todo el Año</button>
         <button class="pill-btn" data-term="1">1° Cuatrimestre</button>
-        <button class="pill-btn" data-term="2">2° Cuatrimestre</button>
+        <button class="pill-btn active" data-term="2">2° Cuatrimestre</button>
       </div>
       <nav class="nav-tabs" role="tablist">
-        <button class="tab-btn active" data-tab="comunicado">🎯 Examen 1/12 (Comunicado)</button>
+        <button class="tab-btn active" data-tab="recup2c">🎯 Martes 15/12 · 2° Cuat. (3 Temas)</button>
+        <button class="tab-btn" data-tab="otros2c">📦 Otros 2° Cuat. (No entran 15/12)</button>
+        <button class="tab-btn" data-tab="comunicado">✅ 1° Cuat. (Aprobado)</button>
         <button class="tab-btn" data-tab="guias">1. Guías Express</button>
         <button class="tab-btn" data-tab="flashcards">2. Flashcards Orales</button>
         <button class="tab-btn" data-tab="practica">3. Práctica Tipo TP</button>
@@ -1206,8 +1208,104 @@
   </div>
 
   <main class="main-wrap">
+    <!-- TAB RECUP 2C: EXCLUSIVO MARTES 15/12 (CLIMAS, BIOMAS Y CRECIMIENTO POBLACIONAL) -->
+    <section id="tab-recup2c" class="tab-panel active">
+      <div class="com-hero">
+        <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
+          <h2>🎯 Recuperatorio 2° Cuatrimestre · Martes 15/12 (3 Temas Exactos)</h2>
+          <span class="badge" style="background:#dcfce7;color:#166534;font-size:0.82rem;">1° Cuatrimestre: ¡Aprobado!</span>
+        </div>
+        <div class="com-quote">
+          <strong>Temario confirmado para el Martes 15/12:</strong> <strong>1)</strong> Tipos de climas y variedades · <strong>2)</strong> Biomas de Argentina: concepto, clasificación y características · <strong>3)</strong> Crecimiento de la población y factores que influyen en el crecimiento de la población.
+        </div>
+        <p style="margin:6px 0 0;font-size:0.88rem;"><em>Nota:</em> Relieve, Cuencas y Estructura de la Población están en la pestaña <strong>📦 Otros 2° Cuat.</strong> como material opcional, pero <strong>NO fueron pedidos para este martes 15/12</strong>.</p>
+      </div>
+
+      <details class="guide-unit" open>
+        <summary><span>1. Tipos de Climas y sus 12 Variedades (+ Factores)</span><span class="badge badge-c2">Tema 1 · 15/12</span></summary>
+        <div class="guide-body">
+          <ul>
+            <li><strong>Factores del clima:</strong> <em>Desarrollo latitudinal</em> (21° a 55° S: cálido al norte, templado al centro, frío al sur), <em>Continentalidad</em> (al oeste menos influencia del mar = mayor amplitud térmica y menos lluvias), <em>Relieve</em> (los Andes frenan humedad del Pacífico → <strong>diagonal árida</strong>), y <em>Vientos</em>: <strong>Zonda</strong> (cálido/seco en Cuyo), <strong>Sudestada</strong> (frío/húmedo con lluvias), <strong>Pampero</strong> (frío/seco del SO), <strong>Norte</strong> (cálido) y <strong>Polar</strong>.</li>
+            <li><strong>4 Grandes Grupos y 12 Subtipos:</strong>
+              <br>• <strong>Cálido (3):</strong> Subtropical sin estación seca (&gt;20°C, &gt;1.000 mm), Subtropical con estación seca (&gt;20°C, 500–1.000 mm), Subtropical serrano (~17°C, ~900 mm).
+              <br>• <strong>Templado (3):</strong> Pampeano húmedo (17°C, 500–1.000 mm), Pampeano semiárido (15–17°C, &lt;500 mm), Templado serrano (15–17°C, 400–600 mm).
+              <br>• <strong>Árido (4):</strong> De alta montaña / Andino Puneño (10°C, &lt;200 mm), De sierras y bolsones (15–17°C, &lt;200 mm), Semiárido (18°C, &lt;500 mm), Árido Patagónico (7–13°C, &lt;300 mm).
+              <br>• <strong>Frío (2):</strong> Frío húmedo (7–8°C, 500–1.000 mm) y Frío polar (-4,5°C a -20°C).
+            </li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="guide-unit">
+        <summary><span>2. Biomas de Argentina: Concepto, Clasificación y Características (Los 8 Biomas)</span><span class="badge badge-c2">Tema 2 · 15/12</span></summary>
+        <div class="guide-body">
+          <p style="margin-top:0;"><strong>Concepto de bioma:</strong> gran conjunto de ecosistemas de una región con clima, relieve, flora y fauna característicos (muy modificados hoy por la apropiación humana).</p>
+          <ul>
+            <li><strong>1. Selva Misionera (Paranaense):</strong> Misiones y E de Corrientes; muy húmeda y cálida, 4 estratos, mayor biodiversidad (lapacho, laurel, palo rosa, cedro misionero).</li>
+            <li><strong>2. Selva Tucumano-Oranense (Yunga):</strong> faldas andinas de Jujuy, Salta, Tucumán y Catamarca; vegetación escalonada por la altura.</li>
+            <li><strong>3. Parque Chaqueño (húmedo y seco):</strong> bosques alternados con pastizales y esteros; árbol típico: <strong>quebracho colorado</strong> (y quebracho blanco al oeste seco).</li>
+            <li><strong>4. Pastizal Pampeano:</strong> clima templado húmedo, predominio de gramíneas; árbol típico: el <strong>tala</strong> (en cordones de conchilla y orillas de ríos).</li>
+            <li><strong>5. Monte:</strong> zona árida con arbustos altos muy separados (1–3 m); al norte aparece el <strong>algarrobo</strong>.</li>
+            <li><strong>6. Estepa Andina y de la Puna:</strong> herbácea baja y rala adaptada al frío y altura extrema (<strong>coirones</strong> en Andes y <strong>tolas</strong> en Puna).</li>
+            <li><strong>7. Estepa Patagónica:</strong> arbustos achaparrados sin hojas o con hojas muy chicas; pastizales en áreas húmedas llamadas <strong>mallines</strong>.</li>
+            <li><strong>8. Bosques Patagónico-Fueguinos:</strong> Cordillera desde Neuquén a Tierra del Fuego; lluvias frecuentes, bosques altos de <em>Nothofagus</em> (<strong>coihue, lenga y ñire</strong>).</li>
+          </ul>
+        </div>
+      </details>
+
+      <details class="guide-unit">
+        <summary><span>3. Crecimiento de la Población y Factores que Influyen</span><span class="badge badge-c2">Tema 3 · 15/12</span></summary>
+        <div class="guide-body">
+          <ul>
+            <li><strong>Crecimiento total = Crecimiento vegetativo + Saldo migratorio.</strong></li>
+            <li><strong>Crecimiento vegetativo (natural):</strong> diferencia entre <strong>nacimientos</strong> y <strong>muertes</strong> en un período (si nacen más de los que mueren, la población crece).</li>
+            <li><strong>Saldo migratorio:</strong> diferencia entre <strong>inmigrantes</strong> (llegan al país) y <strong>emigrantes</strong> (se van). Es positivo si llegan más de los que se van.</li>
+            <li><strong>Etapas históricas en Argentina:</strong> fines del siglo XIX creció acelerado; primera década del siglo XX llegaron grandes contingentes europeos → en el censo de <strong>1914</strong> casi el <strong>30% era población extranjera</strong>; desde la segunda mitad del siglo XX el crecimiento es moderado.</li>
+          </ul>
+        </div>
+      </details>
+
+      <div class="card" style="margin-top:12px;">
+        <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
+          <h3 style="margin:0;">📝 Mini-Simulacro Express · Solo 3 Temas Martes 15/12 (6 preguntas)</h3>
+          <button type="button" class="btn btn-sm" id="btn-r2c-reset">↻ Reiniciar</button>
+        </div>
+        <div id="r2c-quiz-stage"></div>
+      </div>
+    </section>
+
+    <!-- TAB OTROS 2C (OPCIONAL - NO PEDIDO PARA EL 15/12) -->
+    <section id="tab-otros2c" class="tab-panel">
+      <div class="alert-box">
+        <h3>⚠️ ATENCIÓN: Material Opcional del 2° Cuatrimestre (NO pedido para el Martes 15/12)</h3>
+        <p style="margin:0;">Estos temas están en la carpeta del 2° cuatrimestre, pero <strong>la profesora NO los incluyó en el temario del martes 15/12</strong>. Repasalos solo si querés ampliar o si te sobra tiempo.</p>
+      </div>
+      <details class="guide-unit" open>
+        <summary><span>Relieve de Argentina y Cuencas Hidrográficas (Opcional)</span><span class="badge badge-c2">No entra 15/12</span></summary>
+        <div class="guide-body">
+          <ul>
+            <li><strong>Llanuras:</strong> Llanura Chaco-Pampeana (Cuencas Chaco-Paranaense, del Salado/Pampa Deprimida, Claromecó/Interserrana, del Colorado) y Bolsones/campos.</li>
+            <li><strong>Macizos antiguos:</strong> Cordillera Oriental (barrera climática), Cordillera Frontal, Precordillera, Sierras Pampeanas, Tandilia, Ventania, Mahuidas.</li>
+            <li><strong>Montañas jóvenes:</strong> Cordillera Principal, Sierras Subandinas, Patagonides, Andes Patagónico-Fueguinos.</li>
+            <li><strong>Mesetas:</strong> Puna, Meseta Misionera, Patagonia Extraandina.</li>
+            <li><strong>Cuencas:</strong> Cuenca del Plata (~3.200.000 km², ríos Paraná, Paraguay y Uruguay) y Desaguadero / Sierras Pampeanas (endorreicas).</li>
+          </ul>
+        </div>
+      </details>
+      <details class="guide-unit">
+        <summary><span>Distribución y Estructura de la Población (Opcional)</span><span class="badge badge-c2">No entra 15/12</span></summary>
+        <div class="guide-body">
+          <ul>
+            <li><strong>Distribución:</strong> Gran Buenos Aires (~30% del país), Córdoba y Rosario.</li>
+            <li><strong>Índice de masculinidad:</strong> varones cada 100 mujeres (baja en edades avanzadas; sube en zonas mineras/rurales).</li>
+            <li><strong>Índice de dependencia potencial:</strong> personas en edad no activa (niños y ancianos) respecto a las que están en edad de trabajar.</li>
+          </ul>
+        </div>
+      </details>
+    </section>
+
     <!-- TAB 0: EXAMEN 1/12 (EXCLUSIVO COMUNICADO DE LA PROFE) -->
-    <section id="tab-comunicado" class="tab-panel active">
+    <section id="tab-comunicado" class="tab-panel">
       <div class="com-hero">
         <div style="display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:8px;margin-bottom:8px;">
           <h2>🎯 Temario Oficial del Comunicado · Martes 1 de Diciembre</h2>
@@ -4594,6 +4692,42 @@
         updateOralProgressBadge();
       }
 
+      function initRecup2cQuiz() {
+        const stage = document.getElementById("r2c-quiz-stage");
+        if (!stage) return;
+        const RQS = [
+          { q: "¿Cuáles son los 4 grandes grupos climáticos de Argentina?", opts: ["Cálido, Templado, Árido y Frío", "Tropical, Ecuatorial, Polar y Seco", "Húmedo, Serrano, Marítimo y Continental"], ans: 0, exp: "Son 4 grupos principales divididos en 12 subvariedades." },
+          { q: "¿Qué viento de Cuyo es fuerte, cálido y muy seco tras cruzar los Andes?", opts: ["Sudestada", "Zonda", "Pampero"], ans: 1, exp: "El Zonda baja seco y cálido en Cuyo; la Sudestada es fría y húmeda." },
+          { q: "¿En qué bioma predomina el quebracho colorado y el quebracho blanco?", opts: ["Pastizal Pampeano", "Parque Chaqueño", "Selva Misionera"], ans: 1, exp: "Parque Chaqueño (húmedo: quebracho colorado; seco: colorado y blanco)." },
+          { q: "¿Qué bioma patagónico tiene bosques altos de coihue, lenga y ñire?", opts: ["Estepa Patagónica", "Bosques Patagónico-Fueguinos", "Monte"], ans: 1, exp: "Los Bosques Patagónico-Fueguinos tienen árboles del género Nothofagus." },
+          { q: "¿Qué mide el crecimiento vegetativo de la población?", opts: ["Inmigrantes menos emigrantes", "Nacimientos menos muertes", "Cantidad de habitantes por km²"], ans: 1, exp: "Crecimiento total = Crecimiento vegetativo (nacimientos − muertes) + Saldo migratorio." },
+          { q: "¿En qué año censal Argentina registró casi un 30% de población extranjera?", opts: ["1914", "1980", "2001"], ans: 0, exp: "Tras la gran inmigración europea de principios del siglo XX, en 1914 casi 30% eran extranjeros." }
+        ];
+        const rAns = {};
+        function render() {
+          const done = RQS.filter((_, i) => rAns[i] !== undefined).length;
+          const ok = RQS.filter((q, i) => rAns[i] === q.ans).length;
+          stage.innerHTML = (done === RQS.length ? `<div class="feedback-banner fb-ok" style="margin-bottom:10px;">🏁 Resultado: <strong>${ok} / ${RQS.length}</strong> (${ok >= 4 ? "¡Listo para el martes!" : "Repasá las fichas arriba"})</div>` : "") +
+            RQS.map((q, i) => {
+              const p = rAns[i];
+              return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--surface-soft);">
+                <div style="font-weight:700;margin-bottom:6px;">${i + 1}. ${q.q}</div>
+                <div style="display:flex;flex-direction:column;gap:5px;">
+                  ${q.opts.map((o, oi) => `<button type="button" class="btn btn-sm ${p === undefined ? "" : (oi === q.ans ? "btn-primary" : (oi === p ? "btn-amber" : ""))}" style="text-align:left;justify-content:flex-start;" data-rqi="${i}" data-rqo="${oi}" ${p !== undefined ? "disabled" : ""}>${o}</button>`).join("")}
+                </div>
+                ${p !== undefined ? `<div style="margin-top:6px;font-size:0.84rem;font-weight:700;color:${p === q.ans ? "var(--green)" : "var(--red)"};">${p === q.ans ? "✅" : "❌"} ${q.exp}</div>` : ""}
+              </div>`;
+            }).join("");
+          stage.querySelectorAll("[data-rqi]").forEach(b => b.addEventListener("click", () => {
+            rAns[Number(b.getAttribute("data-rqi"))] = Number(b.getAttribute("data-rqo"));
+            render();
+          }));
+        }
+        const rst = document.getElementById("btn-r2c-reset");
+        if (rst) rst.addEventListener("click", () => { Object.keys(rAns).forEach(k => delete rAns[k]); render(); });
+        render();
+      }
+
       /* ===================== INICIALIZACION ===================== */
       loadState();
       updateHeaderStats();
@@ -4607,6 +4741,8 @@
       buildCrossword();
       initMapModule();
       initOralEvalModule();
+      initRecup2cQuiz();
+      if (typeof filterByTerm === "function") filterByTerm("2");
 
       try {
         const params = new URLSearchParams(window.location.search);
