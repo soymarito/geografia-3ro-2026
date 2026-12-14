@@ -1267,7 +1267,7 @@
 
       <div class="card" style="margin-top:12px;">
         <div style="display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:8px;margin-bottom:8px;">
-          <h3 style="margin:0;">📝 Mini-Simulacro Express · Solo 3 Temas Martes 15/12 (6 preguntas)</h3>
+          <h3 style="margin:0;">📝 Mini-Simulacro Express · Solo 3 Temas Martes 15/12 (12 preguntas)</h3>
           <button type="button" class="btn btn-sm" id="btn-r2c-reset">↻ Reiniciar</button>
         </div>
         <div id="r2c-quiz-stage"></div>
@@ -5027,7 +5027,7 @@
         function render() {
           const done = RQS.filter((_, i) => rAns[i] !== undefined).length;
           const ok = RQS.filter((q, i) => rAns[i] === q.ans).length;
-          stage.innerHTML = (done === RQS.length ? `<div class="feedback-banner fb-ok" style="margin-bottom:10px;">🏁 Resultado: <strong>${ok} / ${RQS.length}</strong> (${ok >= 4 ? "¡Listo para el martes!" : "Repasá las fichas arriba"})</div>` : "") +
+          stage.innerHTML = (done === RQS.length ? `<div class="feedback-banner fb-ok" style="margin-bottom:10px;">🏁 Resultado: <strong>${ok} / ${RQS.length}</strong> (${ok >= 8 ? "¡Listo para el martes!" : "Repasá las fichas arriba"})</div>` : "") +
             RQS.map((q, i) => {
               const p = rAns[i];
               return `<div style="border:1px solid var(--border);border-radius:10px;padding:10px;margin-bottom:8px;background:var(--surface-soft);">
