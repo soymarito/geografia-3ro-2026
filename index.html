@@ -2914,6 +2914,13 @@
         "58":"Bosques Patag.-Fueguinos","94":"Bosques Patag.-Fueguinos"
       };
 
+      function getProvincesByClima(climaKey) {
+        return MAP_DATA.provincias.filter(p => PROV_CLIMA[p.id] === climaKey);
+      }
+      function getProvincesByBioma(biomaKey) {
+        return MAP_DATA.provincias.filter(p => PROV_BIOMA[p.id] === biomaKey);
+      }
+
       function getProvinceFill(p) {
         if (mapState.mode === "climas") {
           const c = PROV_CLIMA[p.id];
@@ -2923,72 +2930,6 @@
           const b = PROV_BIOMA[p.id];
           return (b && BIOMA_META[b]) ? BIOMA_META[b].color : "#e2e8f0";
         }
-        if (mapState.mode === "climas") {
-          const active = mapState.activeClima;
-          const keys = Object.keys(CLIMA_META);
-          panel.innerHTML = `
-            <div class="info-box">
-              <h3 style="margin:0 0 6px; color:var(--navy);">🌦️ Climas de Argentina (4 Grandes Grupos · 15/12)</h3>
-              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un grupo climático o cualquier provincia del mapa para ver sus subvariedades y características.</p>
-              <div class="region-legend-grid">
-                ${keys.map(k => `
-                  <button class="region-chip ${active === k ? "active" : ""}" data-clkey="${k}">
-                    <span class="region-swatch" style="background:${CLIMA_META[k].color}"></span>
-                    <span>${k}</span>
-                  </button>`).join("")}
-              </div>
-              ${active ? `
-                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <strong style="color:var(--navy); font-size:1rem;">Clima ${escapeHtml(active)}</strong>
-                    <button class="btn btn-sm" id="map-clear-cl">Ver todos</button>
-                  </div>
-                  ${CLIMA_META[active].desc}
-                </div>` : ""}
-            </div>`;
-          panel.querySelectorAll("[data-clkey]").forEach(btn => btn.addEventListener("click", () => {
-            const k = btn.getAttribute("data-clkey");
-            mapState.activeClima = mapState.activeClima === k ? null : k;
-            renderMapSvg(); renderMapSidePanel();
-          }));
-          const clr = document.getElementById("map-clear-cl");
-          if (clr) clr.addEventListener("click", () => { mapState.activeClima = null; renderMapSvg(); renderMapSidePanel(); });
-          return;
-        }
-
-        if (mapState.mode === "biomas") {
-          const active = mapState.activeBioma;
-          const keys = Object.keys(BIOMA_META);
-          panel.innerHTML = `
-            <div class="info-box">
-              <h3 style="margin:0 0 6px; color:var(--navy);">🌿 Biomas de Argentina (15/12)</h3>
-              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un bioma o una provincia del mapa para repasar sus especies típicas y ubicación.</p>
-              <div class="region-legend-grid">
-                ${keys.map(k => `
-                  <button class="region-chip ${active === k ? "active" : ""}" data-bikey="${k}">
-                    <span class="region-swatch" style="background:${BIOMA_META[k].color}"></span>
-                    <span>${k}</span>
-                  </button>`).join("")}
-              </div>
-              ${active ? `
-                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
-                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <strong style="color:var(--navy); font-size:1rem;">${escapeHtml(active)}</strong>
-                    <button class="btn btn-sm" id="map-clear-bi">Ver todos</button>
-                  </div>
-                  ${BIOMA_META[active].desc}
-                </div>` : ""}
-            </div>`;
-          panel.querySelectorAll("[data-bikey]").forEach(btn => btn.addEventListener("click", () => {
-            const k = btn.getAttribute("data-bikey");
-            mapState.activeBioma = mapState.activeBioma === k ? null : k;
-            renderMapSvg(); renderMapSidePanel();
-          }));
-          const clr = document.getElementById("map-clear-bi");
-          if (clr) clr.addEventListener("click", () => { mapState.activeBioma = null; renderMapSvg(); renderMapSidePanel(); });
-          return;
-        }
-
         if (mapState.mode === "regions") {
           return REGION_META[p.region] ? REGION_META[p.region].color : "#e2e8f0";
         }
@@ -3009,7 +2950,7 @@
 
         const pathsHtml = MAP_DATA.provincias.map(p => {
           let cls = "prov-path";
-          if (mapState.mode === "explore" && mapState.selectedId === p.id) cls += " selected";
+          if ((mapState.mode === "explore" || mapState.mode === "climas" || mapState.mode === "biomas") && mapState.selectedId === p.id) cls += " selected";
           if (mapState.mode === "regions" && mapState.activeRegion && p.region !== mapState.activeRegion) cls += " dimmed";
           if (mapState.mode === "climas" && mapState.activeClima && PROV_CLIMA[p.id] !== mapState.activeClima) cls += " dimmed";
           if (mapState.mode === "biomas" && mapState.activeBioma && PROV_BIOMA[p.id] !== mapState.activeBioma) cls += " dimmed";
@@ -3035,8 +2976,10 @@
         // Sector Antártico vinculado a Tierra del Fuego (94)
         const tdf = PROV_BY_ID["94"];
         let antCls = "prov-path";
-        if (mapState.mode === "explore" && mapState.selectedId === "94") antCls += " selected";
+        if ((mapState.mode === "explore" || mapState.mode === "climas" || mapState.mode === "biomas") && mapState.selectedId === "94") antCls += " selected";
         if (mapState.mode === "regions" && mapState.activeRegion && tdf && tdf.region !== mapState.activeRegion) antCls += " dimmed";
+        if (mapState.mode === "climas" && mapState.activeClima && PROV_CLIMA["94"] !== mapState.activeClima) antCls += " dimmed";
+        if (mapState.mode === "biomas" && mapState.activeBioma && PROV_BIOMA["94"] !== mapState.activeBioma) antCls += " dimmed";
         if (mapState.mode === "locate" && curTarget && mapState.quiz.locked) {
           if (curTarget.id === "94") antCls += " quiz-ok";
           else if (mapState.quiz.pickedId === "94") antCls += " quiz-err";
@@ -3151,12 +3094,24 @@
           highlightTableRow(pid);
         } else if (mapState.mode === "climas") {
           const c = PROV_CLIMA[pid];
-          mapState.activeClima = mapState.activeClima === c ? null : c;
+          if (mapState.activeClima === c && mapState.selectedId === pid) {
+            mapState.activeClima = null;
+            mapState.selectedId = null;
+          } else {
+            mapState.activeClima = c;
+            mapState.selectedId = pid;
+          }
           renderMapSvg();
           renderMapSidePanel();
         } else if (mapState.mode === "biomas") {
           const b = PROV_BIOMA[pid];
-          mapState.activeBioma = mapState.activeBioma === b ? null : b;
+          if (mapState.activeBioma === b && mapState.selectedId === pid) {
+            mapState.activeBioma = null;
+            mapState.selectedId = null;
+          } else {
+            mapState.activeBioma = b;
+            mapState.selectedId = pid;
+          }
           renderMapSvg();
           renderMapSidePanel();
         } else if (mapState.mode === "regions") {
@@ -3294,66 +3249,114 @@
         if (mapState.mode === "climas") {
           const active = mapState.activeClima;
           const keys = Object.keys(CLIMA_META);
+          const activeProvs = active ? getProvincesByClima(active) : [];
           panel.innerHTML = `
             <div class="info-box">
               <h3 style="margin:0 0 6px; color:var(--navy);">🌦️ Climas de Argentina (4 Grandes Grupos · 15/12)</h3>
-              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un grupo climático o cualquier provincia del mapa para ver sus subvariedades y características.</p>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un grupo climático o una provincia para aislar esa región en el mapa y ver qué provincias la integran.</p>
               <div class="region-legend-grid">
                 ${keys.map(k => `
                   <button class="region-chip ${active === k ? "active" : ""}" data-clkey="${k}">
                     <span class="region-swatch" style="background:${CLIMA_META[k].color}"></span>
-                    <span>${k}</span>
+                    <span>${k} (${getProvincesByClima(k).length})</span>
                   </button>`).join("")}
               </div>
               ${active ? `
                 <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <strong style="color:var(--navy); font-size:1rem;">Clima ${escapeHtml(active)}</strong>
+                    <strong style="color:var(--navy); font-size:1rem;">Clima ${escapeHtml(active)} (${activeProvs.length})</strong>
                     <button class="btn btn-sm" id="map-clear-cl">Ver todos</button>
                   </div>
-                  ${CLIMA_META[active].desc}
-                </div>` : ""}
+                  <div style="margin-bottom:10px;">${CLIMA_META[active].desc}</div>
+                  <div style="font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:6px;">📍 Provincias de esta región climática (tocá una para marcarla en el mapa):</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    ${activeProvs.map(p => `
+                      <button class="btn btn-sm ${mapState.selectedId === p.id ? "btn-primary" : ""}" data-clprov="${p.id}" style="font-size:0.78rem; padding:4px 8px;">
+                        ${p.num > 0 ? p.num + ". " : ""}${escapeHtml(p.nombre)}
+                      </button>`).join("")}
+                  </div>
+                </div>` : `
+                <div style="margin-top:14px; display:flex; flex-direction:column; gap:8px;">
+                  ${keys.map(k => {
+                    const provs = getProvincesByClima(k);
+                    return `
+                      <div data-clkey="${k}" style="cursor:pointer; background:var(--surface-soft); border-left:5px solid ${CLIMA_META[k].color}; padding:8px 10px; border-radius:8px; font-size:0.84rem;">
+                        <div style="font-weight:700; color:var(--navy); margin-bottom:2px;">${escapeHtml(k)} (${provs.length})</div>
+                        <div style="color:var(--muted); line-height:1.35;">${provs.map(p => escapeHtml(p.nombre)).join(", ")}</div>
+                      </div>`;
+                  }).join("")}
+                </div>`}
             </div>`;
           panel.querySelectorAll("[data-clkey]").forEach(btn => btn.addEventListener("click", () => {
             const k = btn.getAttribute("data-clkey");
             mapState.activeClima = mapState.activeClima === k ? null : k;
+            mapState.selectedId = null;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          panel.querySelectorAll("[data-clprov]").forEach(btn => btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-clprov");
+            mapState.selectedId = mapState.selectedId === pid ? null : pid;
             renderMapSvg(); renderMapSidePanel();
           }));
           const clr = document.getElementById("map-clear-cl");
-          if (clr) clr.addEventListener("click", () => { mapState.activeClima = null; renderMapSvg(); renderMapSidePanel(); });
+          if (clr) clr.addEventListener("click", () => { mapState.activeClima = null; mapState.selectedId = null; renderMapSvg(); renderMapSidePanel(); });
           return;
         }
 
         if (mapState.mode === "biomas") {
           const active = mapState.activeBioma;
           const keys = Object.keys(BIOMA_META);
+          const activeProvs = active ? getProvincesByBioma(active) : [];
           panel.innerHTML = `
             <div class="info-box">
               <h3 style="margin:0 0 6px; color:var(--navy);">🌿 Biomas de Argentina (15/12)</h3>
-              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un bioma o una provincia del mapa para repasar sus especies típicas y ubicación.</p>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un bioma o una provincia del mapa para repasar sus especies típicas y qué provincias abarca.</p>
               <div class="region-legend-grid">
                 ${keys.map(k => `
                   <button class="region-chip ${active === k ? "active" : ""}" data-bikey="${k}">
                     <span class="region-swatch" style="background:${BIOMA_META[k].color}"></span>
-                    <span>${k}</span>
+                    <span>${k} (${getProvincesByBioma(k).length})</span>
                   </button>`).join("")}
               </div>
               ${active ? `
                 <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
                   <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
-                    <strong style="color:var(--navy); font-size:1rem;">${escapeHtml(active)}</strong>
+                    <strong style="color:var(--navy); font-size:1rem;">${escapeHtml(active)} (${activeProvs.length})</strong>
                     <button class="btn btn-sm" id="map-clear-bi">Ver todos</button>
                   </div>
-                  ${BIOMA_META[active].desc}
-                </div>` : ""}
+                  <div style="margin-bottom:10px;">${BIOMA_META[active].desc}</div>
+                  <div style="font-size:0.82rem; font-weight:700; color:var(--navy); margin-bottom:6px;">📍 Provincias principales (tocá una para marcarla en el mapa):</div>
+                  <div style="display:flex; flex-wrap:wrap; gap:6px;">
+                    ${activeProvs.map(p => `
+                      <button class="btn btn-sm ${mapState.selectedId === p.id ? "btn-primary" : ""}" data-biprov="${p.id}" style="font-size:0.78rem; padding:4px 8px;">
+                        ${p.num > 0 ? p.num + ". " : ""}${escapeHtml(p.nombre)}
+                      </button>`).join("")}
+                  </div>
+                </div>` : `
+                <div style="margin-top:14px; display:flex; flex-direction:column; gap:7px;">
+                  ${keys.map(k => {
+                    const provs = getProvincesByBioma(k);
+                    return `
+                      <div data-bikey="${k}" style="cursor:pointer; background:var(--surface-soft); border-left:5px solid ${BIOMA_META[k].color}; padding:7px 10px; border-radius:8px; font-size:0.82rem;">
+                        <div style="font-weight:700; color:var(--navy); margin-bottom:2px;">${escapeHtml(k)} (${provs.length})</div>
+                        <div style="color:var(--muted); line-height:1.3;">${provs.map(p => escapeHtml(p.nombre)).join(", ")}</div>
+                      </div>`;
+                  }).join("")}
+                </div>`}
             </div>`;
           panel.querySelectorAll("[data-bikey]").forEach(btn => btn.addEventListener("click", () => {
             const k = btn.getAttribute("data-bikey");
             mapState.activeBioma = mapState.activeBioma === k ? null : k;
+            mapState.selectedId = null;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          panel.querySelectorAll("[data-biprov]").forEach(btn => btn.addEventListener("click", () => {
+            const pid = btn.getAttribute("data-biprov");
+            mapState.selectedId = mapState.selectedId === pid ? null : pid;
             renderMapSvg(); renderMapSidePanel();
           }));
           const clr = document.getElementById("map-clear-bi");
-          if (clr) clr.addEventListener("click", () => { mapState.activeBioma = null; renderMapSvg(); renderMapSidePanel(); });
+          if (clr) clr.addEventListener("click", () => { mapState.activeBioma = null; mapState.selectedId = null; renderMapSvg(); renderMapSidePanel(); });
           return;
         }
 
@@ -3669,12 +3672,24 @@
               fill = (r && REGION_META[r]) ? REGION_META[r].color : "#ffffff";
             } else if (mapState.mode === "climas") {
           const c = PROV_CLIMA[pid];
-          mapState.activeClima = mapState.activeClima === c ? null : c;
+          if (mapState.activeClima === c && mapState.selectedId === pid) {
+            mapState.activeClima = null;
+            mapState.selectedId = null;
+          } else {
+            mapState.activeClima = c;
+            mapState.selectedId = pid;
+          }
           renderMapSvg();
           renderMapSidePanel();
         } else if (mapState.mode === "biomas") {
           const b = PROV_BIOMA[pid];
-          mapState.activeBioma = mapState.activeBioma === b ? null : b;
+          if (mapState.activeBioma === b && mapState.selectedId === pid) {
+            mapState.activeBioma = null;
+            mapState.selectedId = null;
+          } else {
+            mapState.activeBioma = b;
+            mapState.selectedId = pid;
+          }
           renderMapSvg();
           renderMapSidePanel();
         } else if (mapState.mode === "regions") {
@@ -3725,22 +3740,34 @@
         const cabaFill = (!isBlank && (mapState.mode === "climas" ? CLIMA_META[PROV_CLIMA["02"]].color : (mapState.mode === "biomas" ? BIOMA_META[PROV_BIOMA["02"]].color : (mapState.mode === "regions" ? REGION_META.Metropolitana.color : (state.userMapPaint["02"] && REGION_META[state.userMapPaint["02"]] ? REGION_META[state.userMapPaint["02"]].color : "#ffffff"))))) || "#ffffff";
 
         const activeMeta = mapState.mode === "climas" ? CLIMA_META : (mapState.mode === "biomas" ? BIOMA_META : REGION_META);
-        const legendHtml = Object.keys(activeMeta).map(rk => `
-          <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:9pt;">
-            <span style="display:inline-block;width:14px;height:14px;border:1px solid #334155;border-radius:3px;background:${isBlank ? "#ffffff" : activeMeta[rk].color};"></span>
-            <span><strong>${rk}</strong></span>
-          </div>`).join("");
+        const legendHtml = Object.keys(activeMeta).map(rk => {
+          const provNames = mapState.mode === "climas"
+            ? getProvincesByClima(rk).map(p => p.nombre).join(", ")
+            : (mapState.mode === "biomas" ? getProvincesByBioma(rk).map(p => p.nombre).join(", ") : "");
+          return `
+          <div style="display:flex;align-items:flex-start;gap:6px;margin-bottom:6px;font-size:8.6pt;">
+            <span style="display:inline-block;width:13px;height:13px;flex-shrink:0;margin-top:2px;border:1px solid #334155;border-radius:3px;background:${isBlank ? "#ffffff" : activeMeta[rk].color};"></span>
+            <div><strong>${rk}</strong>${provNames ? `<div style="font-size:7.6pt;color:#475569;line-height:1.25;">${escapeHtml(provNames)}</div>` : ""}</div>
+          </div>`;
+        }).join("");
 
         const titleText = isBlank
           ? "Mapa Político Mudo — República Argentina (Para completar en papel)"
-          : "Mapa de la República Argentina — Con marcas de estudio y regiones";
+          : (mapState.mode === "climas"
+            ? "Mapa de Climas de la República Argentina (4 Grandes Grupos)"
+            : (mapState.mode === "biomas"
+              ? "Mapa de Biomas de la República Argentina"
+              : "Mapa de la República Argentina — Con marcas de estudio y regiones"));
+        const subTitleText = (mapState.mode === "climas" || mapState.mode === "biomas")
+          ? "Geografía 3° Año · Temario 2° Cuatrimestre (15/12: Climas, Biomas y Provincias)"
+          : "Geografía 3° Año · Temario 1° Cuatrimestre (Espacio geográfico, Puntos extremos, Límites, División política y Regiones)";
 
         sheet.innerHTML = `
           <div style="font-family:'Segoe UI',Arial,sans-serif;padding:2mm 4mm;">
             <div style="display:flex;justify-content:space-between;align-items:flex-end;border-bottom:1.5px solid #0f2942;padding-bottom:5px;margin-bottom:8px;">
               <div>
                 <div style="font-size:13pt;font-weight:800;color:#0f2942;">${titleText}</div>
-                <div style="font-size:8.5pt;color:#475569;">Geografía 3° Año · Temario 1° Cuatrimestre (Espacio geográfico, Puntos extremos, Límites, División política y Regiones)</div>
+                <div style="font-size:8.5pt;color:#475569;">${subTitleText}</div>
               </div>
               <div style="font-size:8pt;color:#475569;">Hoja A4</div>
             </div>
