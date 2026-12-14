@@ -1549,11 +1549,12 @@
           <h2>Clasificador Rápido</h2>
           <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
             <select id="clf-mode" class="input-select" aria-label="Tema del clasificador">
+              <option value="provClimas" selected>🌦️ Provincias → Clima (15/12)</option>
+              <option value="vientos">Clima: Vientos de Argentina</option>
+              <option value="biomas">Biomas de Argentina</option>
               <option value="llanuras">TP 1: 4 Cuencas de Llanuras</option>
               <option value="montanas">TP 2: Macizos Antiguos vs. Plegamiento Joven</option>
               <option value="mesetas">TP 3: Las 3 Mesetas de Argentina</option>
-              <option value="vientos">Clima: Vientos de Argentina</option>
-              <option value="biomas">Biomas de Argentina</option>
             </select>
             <button class="btn btn-sm" id="clf-restart">Reiniciar ronda</button>
           </div>
@@ -2181,6 +2182,35 @@
             { text: "Predominio de gramíneas y árboles de tala sobre cordones de conchilla.", cat: "Pastizal Pampeano" },
             { text: "Género Nothofagus: coihue, lenga y ñire (árboles de 30–40 m).", cat: "Bosques Patagónicos" },
             { text: "Coirones en los Andes, tolas en la Puna, mallines y arbustos en Patagonia.", cat: "Estepas / Monte" }
+          ]
+        },
+        provClimas: {
+          categories: ["Cálido", "Templado", "Árido", "Frío"],
+          items: [
+            { text: "Misiones (Subtropical sin estación seca)", cat: "Cálido" },
+            { text: "Corrientes (Subtropical sin estación seca)", cat: "Cálido" },
+            { text: "Formosa (Subtropical)", cat: "Cálido" },
+            { text: "Chaco (Subtropical)", cat: "Cálido" },
+            { text: "Salta (Subtropical serrano / con estación seca)", cat: "Cálido" },
+            { text: "Jujuy (Subtropical / norte)", cat: "Cálido" },
+            { text: "Tucumán (Subtropical serrano)", cat: "Cálido" },
+            { text: "Santiago del Estero (Subtropical con estación seca)", cat: "Cálido" },
+            { text: "Buenos Aires (Pampeano húmedo)", cat: "Templado" },
+            { text: "Ciudad Autónoma de Buenos Aires (CABA)", cat: "Templado" },
+            { text: "Entre Ríos (Pampeano húmedo)", cat: "Templado" },
+            { text: "Santa Fe (Pampeano húmedo)", cat: "Templado" },
+            { text: "Córdoba (Pampeano y serrano)", cat: "Templado" },
+            { text: "La Pampa (Pampeano semiárido)", cat: "Templado" },
+            { text: "San Luis (Templado serrano / transición)", cat: "Templado" },
+            { text: "Mendoza (Árido de sierras y bolsones)", cat: "Árido" },
+            { text: "San Juan (Árido de sierras y bolsones)", cat: "Árido" },
+            { text: "La Rioja (Árido de sierras y bolsones)", cat: "Árido" },
+            { text: "Catamarca (Árido andino puneño / sierras)", cat: "Árido" },
+            { text: "Neuquén (Árido patagónico en meseta)", cat: "Árido" },
+            { text: "Río Negro (Árido patagónico en meseta)", cat: "Árido" },
+            { text: "Chubut (Árido patagónico en meseta)", cat: "Árido" },
+            { text: "Santa Cruz (Frío húmedo / austral)", cat: "Frío" },
+            { text: "Tierra del Fuego e Islas del Atlántico Sur (Frío húmedo / polar)", cat: "Frío" }
           ]
         }
       };
@@ -4985,7 +5015,13 @@
           { q: "¿En qué bioma predomina el quebracho colorado y el quebracho blanco?", opts: ["Pastizal Pampeano", "Parque Chaqueño", "Selva Misionera"], ans: 1, exp: "Parque Chaqueño (húmedo: quebracho colorado; seco: colorado y blanco)." },
           { q: "¿Qué bioma patagónico tiene bosques altos de coihue, lenga y ñire?", opts: ["Estepa Patagónica", "Bosques Patagónico-Fueguinos", "Monte"], ans: 1, exp: "Los Bosques Patagónico-Fueguinos tienen árboles del género Nothofagus." },
           { q: "¿Qué mide el crecimiento vegetativo de la población?", opts: ["Inmigrantes menos emigrantes", "Nacimientos menos muertes", "Cantidad de habitantes por km²"], ans: 1, exp: "Crecimiento total = Crecimiento vegetativo (nacimientos − muertes) + Saldo migratorio." },
-          { q: "¿En qué año censal Argentina registró casi un 30% de población extranjera?", opts: ["1914", "1980", "2001"], ans: 0, exp: "Tras la gran inmigración europea de principios del siglo XX, en 1914 casi 30% eran extranjeros." }
+          { q: "¿En qué año censal Argentina registró casi un 30% de población extranjera?", opts: ["1914", "1980", "2001"], ans: 0, exp: "Tras la gran inmigración europea de principios del siglo XX, en 1914 casi 30% eran extranjeros." },
+          { q: "¿Qué grupo climático predomina en Misiones, Corrientes, Chaco y Formosa?", opts: ["Templado", "Cálido (Subtropical)", "Árido"], ans: 1, exp: "El norte y NEA pertenecen al grupo Cálido (subtropical sin o con estación seca)." },
+          { q: "¿Qué clima predomina en Buenos Aires, Entre Ríos, Santa Fe y Córdoba?", opts: ["Cálido", "Templado", "Frío"], ans: 1, exp: "La región pampeana y sierras centrales tienen clima Templado (húmedo, semiárido o serrano)." },
+          { q: "¿Qué grupo climático domina en Mendoza, San Juan, La Rioja y Catamarca?", opts: ["Árido", "Templado", "Cálido"], ans: 0, exp: "Cuyo y el oeste andino tienen clima Árido (de sierras y bolsones o andino puneño)." },
+          { q: "¿En qué provincias predomina el clima Frío (húmedo y polar en Antártida)?", opts: ["La Pampa y San Luis", "Santa Cruz y Tierra del Fuego", "Corrientes y Misiones"], ans: 1, exp: "El extremo sur (Santa Cruz, Tierra del Fuego y Antártida) corresponde al grupo Frío." },
+          { q: "¿Qué bioma se encuentra en Misiones y el este de Corrientes?", opts: ["Selva Misionera", "Pastizal Pampeano", "Monte"], ans: 0, exp: "La Selva Misionera cubre Misiones y parte del este de Corrientes." },
+          { q: "¿Qué bioma predomina en Buenos Aires, Entre Ríos, Santa Fe, Córdoba y La Pampa?", opts: ["Parque Chaqueño", "Pastizal Pampeano", "Estepa Patagónica"], ans: 1, exp: "El Pastizal Pampeano domina toda la llanura pampeana." }
         ];
         const rAns = {};
         function render() {
