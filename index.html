@@ -1650,8 +1650,10 @@
 
         <div class="map-toolbar">
           <div class="map-modes" role="group" aria-label="Modos del mapa">
-            <button class="pill-btn active" data-mapmode="explore">🔍 Explorar</button>
-            <button class="pill-btn" data-mapmode="regions">🎨 6 Regiones (Hoja 20)</button>
+            <button class="pill-btn active" data-mapmode="climas">🌦️ Climas (15/12)</button>
+            <button class="pill-btn" data-mapmode="biomas">🌿 Biomas (15/12)</button>
+            <button class="pill-btn" data-mapmode="explore">🔍 Explorar</button>
+            <button class="pill-btn" data-mapmode="regions">🎨 6 Regiones (1° Cuat.)</button>
             <button class="pill-btn" data-mapmode="locate">🎯 Ubicá la Provincia</button>
             <button class="pill-btn" data-mapmode="capitals">🏛️ Juego de Capitales</button>
             <button class="pill-btn" data-mapmode="paint">✏️ Pintar y Marcar</button>
@@ -1733,7 +1735,7 @@
 
       const STORAGE_KEY = "geo3_marito_2026_v1";
       let state = {
-        term: "all",
+        term: "2",
         tab: "comunicado",
         comCheck: {},
         knownFc: {},
@@ -2811,6 +2813,7 @@
           renderGuides();
           populateUnitFilter();
           rebuildFcDeck(true);
+          initOralEvalModule();
         });
       });
 
@@ -2858,9 +2861,11 @@
       MAP_DATA.provincias.forEach(p => { PROV_BY_ID[p.id] = p; });
 
       let mapState = {
-        mode: "explore",
+        mode: "climas",
         selectedId: null,
         activeRegion: null,
+        activeClima: null,
+        activeBioma: null,
         regionFilter: "all",
         showNums: true,
         showCaps: false,
@@ -2878,7 +2883,112 @@
         { code: "O", name: "Oeste: P.N. Los Glaciares, Santa Cruz (73° 34' O)", shortLabel: "O · Los Glaciares", x: 74, y: 526, dx: 6, dy: 2, anchor: "start" }
       ];
 
+      const CLIMA_META = {
+        "Cálido": { color: "#fca5a5", desc: "<strong>Subtipos:</strong> Subtropical sin estación seca (&gt;20°C, &gt;1000 mm), con estación seca (500–1000 mm) y serrano (~17°C). Norte y NEA." },
+        "Templado": { color: "#86efac", desc: "<strong>Subtipos:</strong> Pampeano húmedo (17°C, 500–1000 mm), Pampeano semiárido (&lt;500 mm) y Templado serrano (400–600 mm)." },
+        "Árido": { color: "#fde047", desc: "<strong>Subtipos:</strong> Andino Puneño (10°C, &lt;200 mm), Sierras y bolsones (&lt;200 mm), Semiárido (&lt;500 mm) y Árido Patagónico (&lt;300 mm)." },
+        "Frío": { color: "#93c5fd", desc: "<strong>Subtipos:</strong> Frío húmedo (7–8°C, 500–1000 mm) y Frío polar (-4,5°C a -20°C). Sur andino y Antártida." }
+      };
+      const PROV_CLIMA = {
+        "54":"Cálido","18":"Cálido","34":"Cálido","22":"Cálido","66":"Cálido","38":"Cálido","90":"Cálido","86":"Cálido",
+        "06":"Templado","02":"Templado","30":"Templado","82":"Templado","14":"Templado","42":"Templado","74":"Templado",
+        "10":"Árido","46":"Árido","70":"Árido","50":"Árido","58":"Árido","62":"Árido","26":"Árido",
+        "78":"Frío","94":"Frío"
+      };
+      const BIOMA_META = {
+        "Selva Misionera": { color: "#16a34a", desc: "Misiones y E de Corrientes. 4 estratos, mayor biodiversidad: lapacho, laurel, palo rosa, cedro misionero." },
+        "Yunga": { color: "#22c55e", desc: "Faldas andinas de Jujuy, Salta, Tucumán y Catamarca. Vegetación escalonada por altura." },
+        "Parque Chaqueño": { color: "#84cc16", desc: "Chaco, Formosa, Sgo. del Estero. Bosques y pastizales: quebracho colorado y blanco." },
+        "Pastizal Pampeano": { color: "#bef264", desc: "Llanura Pampeana (BA, CABA, ER, SF, Cba, LP). Gramíneas y tala." },
+        "Monte": { color: "#fbbf24", desc: "Oeste/centro árido (Catamarca, La Rioja, San Juan, Mendoza, San Luis). Arbustos altos y algarrobo." },
+        "Estepa Patagónica": { color: "#fdba74", desc: "Meseta patagónica (Río Negro, Chubut, Santa Cruz). Arbustos achaparrados y mallines." },
+        "Bosques Patag.-Fueguinos": { color: "#0d9488", desc: "Franja andina de Neuquén a Tierra del Fuego. Género Nothofagus: coihue, lenga y ñire." }
+      };
+      const PROV_BIOMA = {
+        "54":"Selva Misionera","18":"Selva Misionera",
+        "38":"Yunga","66":"Yunga","90":"Yunga",
+        "22":"Parque Chaqueño","34":"Parque Chaqueño","86":"Parque Chaqueño",
+        "06":"Pastizal Pampeano","02":"Pastizal Pampeano","30":"Pastizal Pampeano","82":"Pastizal Pampeano","14":"Pastizal Pampeano","42":"Pastizal Pampeano",
+        "10":"Monte","46":"Monte","70":"Monte","50":"Monte","74":"Monte",
+        "62":"Estepa Patagónica","26":"Estepa Patagónica","78":"Estepa Patagónica",
+        "58":"Bosques Patag.-Fueguinos","94":"Bosques Patag.-Fueguinos"
+      };
+
       function getProvinceFill(p) {
+        if (mapState.mode === "climas") {
+          const c = PROV_CLIMA[p.id];
+          return (c && CLIMA_META[c]) ? CLIMA_META[c].color : "#e2e8f0";
+        }
+        if (mapState.mode === "biomas") {
+          const b = PROV_BIOMA[p.id];
+          return (b && BIOMA_META[b]) ? BIOMA_META[b].color : "#e2e8f0";
+        }
+        if (mapState.mode === "climas") {
+          const active = mapState.activeClima;
+          const keys = Object.keys(CLIMA_META);
+          panel.innerHTML = `
+            <div class="info-box">
+              <h3 style="margin:0 0 6px; color:var(--navy);">🌦️ Climas de Argentina (4 Grandes Grupos · 15/12)</h3>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un grupo climático o cualquier provincia del mapa para ver sus subvariedades y características.</p>
+              <div class="region-legend-grid">
+                ${keys.map(k => `
+                  <button class="region-chip ${active === k ? "active" : ""}" data-clkey="${k}">
+                    <span class="region-swatch" style="background:${CLIMA_META[k].color}"></span>
+                    <span>${k}</span>
+                  </button>`).join("")}
+              </div>
+              ${active ? `
+                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong style="color:var(--navy); font-size:1rem;">Clima ${escapeHtml(active)}</strong>
+                    <button class="btn btn-sm" id="map-clear-cl">Ver todos</button>
+                  </div>
+                  ${CLIMA_META[active].desc}
+                </div>` : ""}
+            </div>`;
+          panel.querySelectorAll("[data-clkey]").forEach(btn => btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-clkey");
+            mapState.activeClima = mapState.activeClima === k ? null : k;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          const clr = document.getElementById("map-clear-cl");
+          if (clr) clr.addEventListener("click", () => { mapState.activeClima = null; renderMapSvg(); renderMapSidePanel(); });
+          return;
+        }
+
+        if (mapState.mode === "biomas") {
+          const active = mapState.activeBioma;
+          const keys = Object.keys(BIOMA_META);
+          panel.innerHTML = `
+            <div class="info-box">
+              <h3 style="margin:0 0 6px; color:var(--navy);">🌿 Biomas de Argentina (15/12)</h3>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un bioma o una provincia del mapa para repasar sus especies típicas y ubicación.</p>
+              <div class="region-legend-grid">
+                ${keys.map(k => `
+                  <button class="region-chip ${active === k ? "active" : ""}" data-bikey="${k}">
+                    <span class="region-swatch" style="background:${BIOMA_META[k].color}"></span>
+                    <span>${k}</span>
+                  </button>`).join("")}
+              </div>
+              ${active ? `
+                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong style="color:var(--navy); font-size:1rem;">${escapeHtml(active)}</strong>
+                    <button class="btn btn-sm" id="map-clear-bi">Ver todos</button>
+                  </div>
+                  ${BIOMA_META[active].desc}
+                </div>` : ""}
+            </div>`;
+          panel.querySelectorAll("[data-bikey]").forEach(btn => btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-bikey");
+            mapState.activeBioma = mapState.activeBioma === k ? null : k;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          const clr = document.getElementById("map-clear-bi");
+          if (clr) clr.addEventListener("click", () => { mapState.activeBioma = null; renderMapSvg(); renderMapSidePanel(); });
+          return;
+        }
+
         if (mapState.mode === "regions") {
           return REGION_META[p.region] ? REGION_META[p.region].color : "#e2e8f0";
         }
@@ -2901,6 +3011,8 @@
           let cls = "prov-path";
           if (mapState.mode === "explore" && mapState.selectedId === p.id) cls += " selected";
           if (mapState.mode === "regions" && mapState.activeRegion && p.region !== mapState.activeRegion) cls += " dimmed";
+          if (mapState.mode === "climas" && mapState.activeClima && PROV_CLIMA[p.id] !== mapState.activeClima) cls += " dimmed";
+          if (mapState.mode === "biomas" && mapState.activeBioma && PROV_BIOMA[p.id] !== mapState.activeBioma) cls += " dimmed";
           if (mapState.mode === "paint" && mapState.paintChecked) {
             const painted = state.userMapPaint[p.id];
             if (painted && painted !== p.region) cls += " paint-err";
@@ -3037,6 +3149,16 @@
           renderMapSvg();
           renderMapSidePanel();
           highlightTableRow(pid);
+        } else if (mapState.mode === "climas") {
+          const c = PROV_CLIMA[pid];
+          mapState.activeClima = mapState.activeClima === c ? null : c;
+          renderMapSvg();
+          renderMapSidePanel();
+        } else if (mapState.mode === "biomas") {
+          const b = PROV_BIOMA[pid];
+          mapState.activeBioma = mapState.activeBioma === b ? null : b;
+          renderMapSvg();
+          renderMapSidePanel();
         } else if (mapState.mode === "regions") {
           mapState.activeRegion = mapState.activeRegion === p.region ? null : p.region;
           renderMapSvg();
@@ -3166,6 +3288,72 @@
             const pick = allList[Math.floor(Math.random() * allList.length)];
             handleMapProvinceClick(pick.id);
           });
+          return;
+        }
+
+        if (mapState.mode === "climas") {
+          const active = mapState.activeClima;
+          const keys = Object.keys(CLIMA_META);
+          panel.innerHTML = `
+            <div class="info-box">
+              <h3 style="margin:0 0 6px; color:var(--navy);">🌦️ Climas de Argentina (4 Grandes Grupos · 15/12)</h3>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un grupo climático o cualquier provincia del mapa para ver sus subvariedades y características.</p>
+              <div class="region-legend-grid">
+                ${keys.map(k => `
+                  <button class="region-chip ${active === k ? "active" : ""}" data-clkey="${k}">
+                    <span class="region-swatch" style="background:${CLIMA_META[k].color}"></span>
+                    <span>${k}</span>
+                  </button>`).join("")}
+              </div>
+              ${active ? `
+                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong style="color:var(--navy); font-size:1rem;">Clima ${escapeHtml(active)}</strong>
+                    <button class="btn btn-sm" id="map-clear-cl">Ver todos</button>
+                  </div>
+                  ${CLIMA_META[active].desc}
+                </div>` : ""}
+            </div>`;
+          panel.querySelectorAll("[data-clkey]").forEach(btn => btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-clkey");
+            mapState.activeClima = mapState.activeClima === k ? null : k;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          const clr = document.getElementById("map-clear-cl");
+          if (clr) clr.addEventListener("click", () => { mapState.activeClima = null; renderMapSvg(); renderMapSidePanel(); });
+          return;
+        }
+
+        if (mapState.mode === "biomas") {
+          const active = mapState.activeBioma;
+          const keys = Object.keys(BIOMA_META);
+          panel.innerHTML = `
+            <div class="info-box">
+              <h3 style="margin:0 0 6px; color:var(--navy);">🌿 Biomas de Argentina (15/12)</h3>
+              <p style="margin:0; font-size:0.89rem; color:var(--muted);">Tocá un bioma o una provincia del mapa para repasar sus especies típicas y ubicación.</p>
+              <div class="region-legend-grid">
+                ${keys.map(k => `
+                  <button class="region-chip ${active === k ? "active" : ""}" data-bikey="${k}">
+                    <span class="region-swatch" style="background:${BIOMA_META[k].color}"></span>
+                    <span>${k}</span>
+                  </button>`).join("")}
+              </div>
+              ${active ? `
+                <div style="margin-top:14px; background:var(--surface-soft); padding:12px 14px; border-radius:10px; font-size:0.91rem;">
+                  <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:6px;">
+                    <strong style="color:var(--navy); font-size:1rem;">${escapeHtml(active)}</strong>
+                    <button class="btn btn-sm" id="map-clear-bi">Ver todos</button>
+                  </div>
+                  ${BIOMA_META[active].desc}
+                </div>` : ""}
+            </div>`;
+          panel.querySelectorAll("[data-bikey]").forEach(btn => btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-bikey");
+            mapState.activeBioma = mapState.activeBioma === k ? null : k;
+            renderMapSvg(); renderMapSidePanel();
+          }));
+          const clr = document.getElementById("map-clear-bi");
+          if (clr) clr.addEventListener("click", () => { mapState.activeBioma = null; renderMapSvg(); renderMapSidePanel(); });
           return;
         }
 
@@ -3470,10 +3658,26 @@
         const pathsHtml = MAP_DATA.provincias.map(p => {
           let fill = "#ffffff";
           if (!isBlank) {
-            if (mapState.mode === "paint") {
+            if (mapState.mode === "climas") {
+              const c = PROV_CLIMA[p.id];
+              fill = (c && CLIMA_META[c]) ? CLIMA_META[c].color : "#ffffff";
+            } else if (mapState.mode === "biomas") {
+              const b = PROV_BIOMA[p.id];
+              fill = (b && BIOMA_META[b]) ? BIOMA_META[b].color : "#ffffff";
+            } else if (mapState.mode === "paint") {
               const r = state.userMapPaint[p.id];
               fill = (r && REGION_META[r]) ? REGION_META[r].color : "#ffffff";
-            } else if (mapState.mode === "regions") {
+            } else if (mapState.mode === "climas") {
+          const c = PROV_CLIMA[pid];
+          mapState.activeClima = mapState.activeClima === c ? null : c;
+          renderMapSvg();
+          renderMapSidePanel();
+        } else if (mapState.mode === "biomas") {
+          const b = PROV_BIOMA[pid];
+          mapState.activeBioma = mapState.activeBioma === b ? null : b;
+          renderMapSvg();
+          renderMapSidePanel();
+        } else if (mapState.mode === "regions") {
               fill = REGION_META[p.region] ? REGION_META[p.region].color : "#ffffff";
             } else if (state.userMapPaint && state.userMapPaint[p.id] && REGION_META[state.userMapPaint[p.id]]) {
               fill = REGION_META[state.userMapPaint[p.id]].color;
@@ -3485,7 +3689,9 @@
         const tdf = PROV_BY_ID["94"];
         let tdfFill = "#ffffff";
         if (!isBlank && tdf) {
-          if (mapState.mode === "regions") tdfFill = REGION_META[tdf.region].color;
+          if (mapState.mode === "climas") tdfFill = CLIMA_META[PROV_CLIMA[tdf.id]].color;
+          else if (mapState.mode === "biomas") tdfFill = BIOMA_META[PROV_BIOMA[tdf.id]].color;
+          else if (mapState.mode === "regions") tdfFill = REGION_META[tdf.region].color;
           else if (state.userMapPaint["94"] && REGION_META[state.userMapPaint["94"]]) tdfFill = REGION_META[state.userMapPaint["94"]].color;
         }
 
@@ -3516,11 +3722,12 @@
           `<circle class="extreme-pin" cx="${ep.x}" cy="${ep.y}" r="4.5" /><text class="extreme-tag" x="${ep.x + ep.dx}" y="${ep.y + ep.dy}" text-anchor="${ep.anchor}">${escapeHtml(ep.shortLabel)}</text>`
         ).join("") : "";
 
-        const cabaFill = (!isBlank && (mapState.mode === "regions" ? REGION_META.Metropolitana.color : (state.userMapPaint["02"] && REGION_META[state.userMapPaint["02"]] ? REGION_META[state.userMapPaint["02"]].color : "#ffffff"))) || "#ffffff";
+        const cabaFill = (!isBlank && (mapState.mode === "climas" ? CLIMA_META[PROV_CLIMA["02"]].color : (mapState.mode === "biomas" ? BIOMA_META[PROV_BIOMA["02"]].color : (mapState.mode === "regions" ? REGION_META.Metropolitana.color : (state.userMapPaint["02"] && REGION_META[state.userMapPaint["02"]] ? REGION_META[state.userMapPaint["02"]].color : "#ffffff"))))) || "#ffffff";
 
-        const legendHtml = Object.keys(REGION_META).map(rk => `
+        const activeMeta = mapState.mode === "climas" ? CLIMA_META : (mapState.mode === "biomas" ? BIOMA_META : REGION_META);
+        const legendHtml = Object.keys(activeMeta).map(rk => `
           <div style="display:flex;align-items:center;gap:6px;margin-bottom:5px;font-size:9pt;">
-            <span style="display:inline-block;width:14px;height:14px;border:1px solid #334155;border-radius:3px;background:${isBlank ? "#ffffff" : REGION_META[rk].color};"></span>
+            <span style="display:inline-block;width:14px;height:14px;border:1px solid #334155;border-radius:3px;background:${isBlank ? "#ffffff" : activeMeta[rk].color};"></span>
             <span><strong>${rk}</strong></span>
           </div>`).join("");
 
@@ -4007,7 +4214,51 @@
       /* ===================== MODULO 6: EVALUACION ORAL Y AUDIO ===================== */
       const ORAL_QUESTIONS = [
         {
+          id: "q6",
+          term: 2,
+          eje: "2° Cuat · Climas (15/12)",
+          q: "¿Cuáles son los 4 grandes grupos climáticos de Argentina, qué factores modifican el clima y qué caracteriza a los vientos Zonda, Sudestada y Pampero?",
+          hint: "Nombrá Cálido, Templado, Árido y Frío; latitud, relieve (diagonal árida) y vientos.",
+          keywords: [
+            { label: "4 grupos: Cálido, Templado, Árido, Frío", patterns: ["CALID", "TEMPLAD", "ARID", "FRIO"] },
+            { label: "Factores (latitud / relieve / continentalidad)", patterns: ["LATITUD", "RELIEVE", "ANDES", "CONTINENTALIDAD", "DIAGONAL"] },
+            { label: "Zonda (cálido y seco)", patterns: ["ZONDA"] },
+            { label: "Sudestada (fría y húmeda)", patterns: ["SUDESTADA"] },
+            { label: "Pampero (frío y seco)", patterns: ["PAMPERO"] }
+          ],
+          modelo: "Argentina tiene 4 grandes grupos climáticos (Cálido, Templado, Árido y Frío) divididos en 12 subvariedades. Varían según la latitud (21° a 55° S), la continentalidad y la Cordillera de los Andes que genera la diagonal árida. Entre los vientos destacan el Zonda (cálido y seco en Cuyo), la Sudestada (fría y muy húmeda con lluvias) y el Pampero (frío y seco desde el sudoeste)."
+        },
+        {
+          id: "q7",
+          term: 2,
+          eje: "2° Cuat · Biomas (15/12)",
+          q: "¿Qué es un bioma y cuáles son los biomas principales de Argentina con al menos 3 ejemplos y su vegetación típica?",
+          hint: "Mencioná Selva Misionera (lapacho), Parque Chaqueño (quebracho), Pastizal Pampeano (tala), Estepa Patagónica o Bosques Patagónicos (coihue, lenga, ñire).",
+          keywords: [
+            { label: "Concepto de bioma", patterns: ["ECOSISTEMA", "FLORA", "FAUNA", "CLIMA", "VEGETACION"] },
+            { label: "Selva Misionera / Yunga", patterns: ["MISIONERA", "YUNGA", "LAPACHO", "CEDRO"] },
+            { label: "Parque Chaqueño (quebracho)", patterns: ["CHAQUENO", "QUEBRACHO"] },
+            { label: "Pastizal Pampeano / Monte", patterns: ["PAMPEANO", "TALA", "MONTE", "ALGARROBO"] },
+            { label: "Estepa / Bosques Patagónicos", patterns: ["PATAGON", "COIHUE", "LENGA", "NIRE", "MALLIN"] }
+          ],
+          modelo: "Un bioma es una gran región con clima, relieve, flora y fauna característicos. En Argentina hay 8 biomas principales: Selva Misionera (lapacho y cedro), Yunga, Parque Chaqueño (quebracho colorado y blanco), Pastizal Pampeano (gramíneas y tala), Monte (algarrobo), Estepa Andina/Puna (coirones y tolas), Estepa Patagónica (arbustos bajos y mallines) y Bosques Patagónico-Fueguinos (coihue, lenga y ñire)."
+        },
+        {
+          id: "q8",
+          term: 2,
+          eje: "2° Cuat · Población (15/12)",
+          q: "Explicá qué factores determinan el crecimiento total de la población (crecimiento vegetativo y saldo migratorio) y qué pasó en Argentina en 1914.",
+          hint: "Nacimientos vs. muertes, inmigrantes vs. emigrantes y el casi 30% de extranjeros.",
+          keywords: [
+            { label: "Crecimiento vegetativo (nacimientos − muertes)", patterns: ["VEGETATIVO", "NACIMIENTO", "MUERTE"] },
+            { label: "Saldo migratorio (inmigrantes − emigrantes)", patterns: ["MIGRATORIO", "INMIGRANTE", "EMIGRANTE"] },
+            { label: "Censo 1914 (~30% extranjeros)", patterns: ["1914", "EXTRANJER", "30"] }
+          ],
+          modelo: "El crecimiento total depende de dos factores: el crecimiento vegetativo (diferencia entre nacimientos y muertes) y el saldo migratorio (diferencia entre inmigrantes que llegan y emigrantes que se van). En Argentina, tras la gran llegada de inmigrantes europeos a principios del siglo XX, el censo de 1914 registró casi un 30% de población extranjera."
+        },
+        {
           id: "q1",
+          term: 1,
           eje: "1. Espacio Geográfico",
           q: "Explicá con tus palabras qué forma y ubicación tiene Argentina, cuánto mide de Norte a Sur y de Este a Oeste, y qué ventaja trae esa forma.",
           hint: "Incluí: extremo sur de América del Sur, forma alargada en meridianos, 3.799 km, 1.453 km y variedad de climas/recursos.",
@@ -4487,9 +4738,10 @@
       }
 
       function updateOralProgressBadge() {
-        const done = ORAL_QUESTIONS.filter(q => (state.oralAnswers[q.id] || "").trim().length > 0).length;
+        const list = getFilteredOralQuestions();
+        const done = list.filter(q => (state.oralAnswers[q.id] || "").trim().length > 0).length;
         const badge = document.getElementById("oral-progress-badge");
-        if (badge) badge.textContent = `${done} / ${ORAL_QUESTIONS.length} respondidas`;
+        if (badge) badge.textContent = `${done} / ${list.length} respondidas`;
       }
 
       function updateOralCardUi(qid) {
@@ -4606,14 +4858,19 @@
         setTimeout(cleanup, 2500);
       }
 
+      function getFilteredOralQuestions() {
+        return ORAL_QUESTIONS.filter(q => state.term === "all" || String(q.term || 1) === state.term);
+      }
+
       function initOralEvalModule() {
         const container = document.getElementById("oral-questions-list");
         if (!container) return;
-        container.innerHTML = ORAL_QUESTIONS.map((qObj, idx) => `
+        const list = getFilteredOralQuestions();
+        container.innerHTML = list.map((qObj, idx) => `
           <div class="oral-card">
             <div class="oral-hdr">
-              <span class="badge badge-c1">${escapeHtml(qObj.eje)}</span>
-              <span style="font-size:0.82rem;color:var(--muted);">Consigna ${idx + 1} de ${ORAL_QUESTIONS.length}</span>
+              <span class="badge ${qObj.term === 2 ? "badge-c2" : "badge-c1"}">${escapeHtml(qObj.eje)}</span>
+              <span style="font-size:0.82rem;color:var(--muted);">Consigna ${idx + 1} de ${list.length}</span>
             </div>
             <h3 class="oral-q-title">${idx + 1}. ${escapeHtml(qObj.q)}</h3>
             <div class="oral-hint">💡 <strong>Pista:</strong> ${escapeHtml(qObj.hint)}</div>
